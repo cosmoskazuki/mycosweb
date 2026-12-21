@@ -48,6 +48,7 @@ main>div:first-child .s,main>div:first-child .h{color:#2f4f73}
 .c{border-radius:20px}
 button{border-radius:999px}
 :focus-visible{outline:3px solid #6fa8e0;outline-offset:2px}
+#tplw[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Mitr:wght@500&display=swap">
 </head>
@@ -62,6 +63,7 @@ button{border-radius:999px}
 <button data-m="full" class="on">สกินเต็มตัว</button><button data-m="skin">หัวจากสกิน</button><button data-m="all">รูปเดียว</button><button data-m="bb">.bbmodel</button></div>
 <p class="h" id="hint"></p>
 <input type="file" id="file">
+<label id="tplw" hidden style="display:block;margin:8px 0">ใช้โครง bbmodel นี้กับ PNG ตัวอื่น (ผัง UV ต้องเหมือนกัน เลือกหลายไฟล์ได้ถ้าโบว์แยกรูป)<input type="file" id="tplf" accept="image/*" multiple></label>
 <button id="autop" hidden>🪄 สร้างชิ้นเสริมจากรูปอัตโนมัติ (ผมห้อย โบว์ ผมหลัง) ไม่ต้องมี .bbmodel</button>
 <label class="chk" id="hatw"><input type="checkbox" id="hat" checked> เลเยอร์ชั้นนอก (หมวก/ผม/แขนเสื้อ/กางเกง)</label>
 <label class="chk" id="slimw"><input type="checkbox" id="slim"> แขนเล็ก (สกินแบบ Alex)</label>
@@ -113,7 +115,7 @@ button{border-radius:999px}
 BB.move("group3",0,0.5,0);
 // BB.del("hair1");</textarea>
 <div class="r"><button id="jr">▶ รันสคริปต์</button><button id="jz">↩ ย้อนกลับไฟล์เดิม</button></div>
-<button id="jd">⬇ โหลดไฟล์ที่แก้แล้ว (.json เปลี่ยนเป็น .bbmodel เปิดใน Blockbench)</button>
+<button id="jd">⬇ โหลดไฟล์ที่แก้แล้ว (.bbmodel เปิดใน Blockbench ได้เลย)</button>
 <ul id="jlog" style="margin:0;padding-left:18px;font-size:.85rem;list-style:none"></ul>
 </div>
 <div class="c" id="jt" hidden>
@@ -137,7 +139,11 @@ BB.move("group3",0,0.5,0);
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const HINT={full:"อัปโหลดสกินเต็มตัว 64×64 (หรือขยายเท่าตัว เช่น 512×512) ระบบสร้างเสื้อ แขน กางเกง รองเท้าเป็นรูปร่างตัวละครจริง ไม่รองรับสกินเก่า 64×32",skin:"อัปโหลดสกิน ระบบตัดเฉพาะส่วนหัวแล้ววางเป็นก้อนที่ช่องที่เลือก",all:"อัปโหลดรูปเดียว จะถูกแปะทั้ง 6 ด้านของก้อน",bb:"อัปโหลดไฟล์ Blockbench (.bbmodel) ที่ฝังเท็กซ์เจอร์ไว้แล้ว รองรับ cube, group ซ้อนกัน, mesh ที่เป็นกล่อง และหลายเท็กซ์เจอร์ (รวมเป็นแผ่นเดียวให้)"};
+const uuid=()=>{try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+  const b=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(let i=0;i<16;i++)b[i]=Math.random()*256;
+  b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20)};
+const HINT={full:"อัปโหลดสกินเต็มตัว 64×64 (หรือขยายเท่าตัว เช่น 512×512) ระบบสร้างเสื้อ แขน กางเกง รองเท้าเป็นรูปร่างตัวละครจริง สกินเก่า 64×32 ระบบแปลงเป็น 64×64 ให้อัตโนมัติ",skin:"อัปโหลดสกิน ระบบตัดเฉพาะส่วนหัวแล้ววางเป็นก้อนที่ช่องที่เลือก",all:"อัปโหลดรูปเดียว จะถูกแปะทั้ง 6 ด้านของก้อน",bb:"อัปโหลดไฟล์ Blockbench (.bbmodel) ที่ฝังเท็กซ์เจอร์ไว้แล้ว รองรับ cube, group ซ้อนกัน, mesh ที่เป็นกล่อง และหลายเท็กซ์เจอร์ (รวมเป็นแผ่นเดียวให้)"};
 let bbOrig="",bbImgs=[],disp="auto",note="",mode="full",R=1024,slot="head",img=null,bb=null,tex=null,iconImg=null,packImg=null;
 const SL={head:{s:"slot.armor.head",g:"helmet",d:"head",n:"Head"},chest:{s:"slot.armor.chest",g:"chestplate",d:"body",n:"Chest"},legs:{s:"slot.armor.legs",g:"leggings",d:"waist",n:"Legs"},feet:{s:"slot.armor.feet",g:"boots",d:"rightLeg",n:"Boots"}};
 const PV={head:[0,24,0],hat:[0,24,0],body:[0,24,0],waist:[0,12,0],rightArm:[-5,22,0],leftArm:[5,22,0],rightLeg:[-1.9,12,0],leftLeg:[1.9,12,0]};
@@ -146,7 +152,7 @@ const H8=[8,8,8],slots=()=>$("allsl").checked&&mode==="full"?["head","chest","le
 const shown=sl=>disp==="auto"||slots().length>1?sl:disp;
 
 function setUI(){
-  $("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;$("file").accept=mode==="bb"?".bbmodel,.json,image/*":"image/*";
+  $("tplw").hidden=mode!=="bb"||!bb;$("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;$("file").accept=mode==="bb"?".bbmodel,.json,image/*":"image/*";
   $("hatw").hidden=mode==="all"||mode==="bb";$("slimw").hidden=$("allw").hidden=mode!=="full";
   $("drw").hidden=mode==="full"||mode==="bb"||shown(slot)!=="head"||$("allsl").checked;
   const a=$("allsl").checked&&mode==="full";
@@ -155,7 +161,7 @@ function setUI(){
   $("sh").textContent=mode==="bb"?"ตั้งชื่อ group ใน Blockbench เป็น head, body, rightArm, leftArm, rightLeg, leftLeg เพื่อให้ขยับตามอวัยวะ ส่วนที่ไม่ได้ตั้งชื่อจะติดกับ "+SL[slot].d:mode==="full"?"":"โหมดนี้สร้างเป็นก้อนกล่องที่ตำแหน่งนั้น ถ้าอยากได้รูปทรงเกราะจริงใช้ 'สกินเต็มตัว' หรือ .bbmodel";
   if(img)build();
 }
-$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b));$("file").value="";img=bb=tex=null;$("dl").disabled=true;$("msg").textContent="อัปโหลดไฟล์ในขั้นตอน ① เพื่อเริ่ม";setUI()};
+$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b));$("file").value="";img=bb=tex=null;$("tplw").hidden=true;$("dl").disabled=true;$("msg").textContent="อัปโหลดไฟล์ในขั้นตอน ① เพื่อเริ่ม";setUI()};
 $("seg2").onclick=e=>{const b=e.target.closest("button");if(!b)return;R=+b.dataset.r;[...$("seg2").children].forEach(x=>x.classList.toggle("on",x===b));if(img)build()};
 $("seg3").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;slot=b.dataset.s;setUI()};
 ["hat","slim","allsl"].forEach(i=>$(i).onchange=setUI);
@@ -168,11 +174,38 @@ $("file").onchange=async e=>{
   try{
     if(mode==="bb"){bb=JSON.parse((await f.text()).replace(/^\uFEFF/,""));bbOrig=JSON.stringify(bb);
       if(!(bb.textures||[]).some(x=>x&&x.source))throw new Error("ไม่พบเท็กซ์เจอร์ฝังใน bbmodel (ใน Blockbench ให้ Save เท็กซ์เจอร์แบบ embedded)");bbImgs=await Promise.all((bb.textures||[]).map(x=>x&&x.source?load(x.source).catch(()=>null):null));img=bbImgs.find(Boolean)||null;if(!img)throw new Error("อ่านเท็กซ์เจอร์ไม่ได้")}
-    else img=await load(URL.createObjectURL(f));
-    build();
+    else{img=await load(URL.createObjectURL(f));if(mode==="full")img=fixLegacySkin(img)}
+    $("tplw").hidden=mode!=="bb";build();
   }catch(er){$("msg").textContent="ผิดพลาด: "+er.message;$("dl").disabled=true}
 };
+// แม่แบบ: เก็บชิ้น/ข้อต่อจาก bbmodel ไว้ เปลี่ยนแค่รูป
+$("tplf").onchange=async e=>{
+  const files=[...e.target.files];if(!files.length||!bb)return;
+  try{
+    const T=bb.textures||[],use=T.map(()=>0);(bb.elements||[]).forEach(el=>Object.values(el.faces||{}).forEach(f=>{if(typeof f.texture==="number")use[f.texture]++}));
+    const main=use.indexOf(Math.max(...use)),stem=n=>String(n||"").replace(/\.[^.]+$/,"").toLowerCase(),done=[];
+    for(const f of files){
+      let i=T.findIndex(t=>t&&stem(t.name)===stem(f.name));
+      if(i<0&&files.length===1)i=main;
+      if(i<0)continue;
+      const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}),im=await load(url);
+      T[i].source=url;T[i].width=im.width;T[i].height=im.height;bbImgs[i]=im;done.push(i)}
+    if(!done.length)throw new Error("ชื่อไฟล์ไม่ตรงกับรูปใน bbmodel ให้เลือกรูปหลักทีละไฟล์");
+    img=bbImgs[main]||img;bbOrig=JSON.stringify(bb);
+    note=`เปลี่ยนรูปแล้ว ${done.length} จาก ${T.length} รูป`+(done.length<T.length?" (รูปที่เหลือยังเป็นของตัวเดิม ซ่อนชิ้นได้ที่ ⑥)":"");
+    build(true);
+  }catch(er){$("msg").textContent="ผิดพลาด: "+er.message}
+  e.target.value="";
+};
 const res=()=>{const r=bb&&bb.resolution||{};return[r.width||64,r.height||64]};
+// สกินเก่า 64×32 (ไม่มีแขนขาซ้าย) → 64×64 โดยคัดลอกจากแขนขาขวาแบบกลับซ้ายขวา เหมือนที่ Minecraft ทำ
+function fixLegacySkin(im){
+  if(!im||im.height*2!==im.width)return im;
+  const W=im.width,k=W/64,c=document.createElement("canvas");c.width=c.height=W;const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(im,0,0);
+  for(const[sx,sy,dx,dy,w,h]of[[4,16,20,48,4,4],[8,16,24,48,4,4],[0,20,24,52,4,12],[4,20,20,52,4,12],[8,20,16,52,4,12],[12,20,28,52,4,12],
+    [44,16,36,48,4,4],[48,16,40,48,4,4],[40,20,40,52,4,12],[44,20,36,52,4,12],[48,20,32,52,4,12],[52,20,44,52,4,12]]){
+    g.save();g.translate((dx+w)*k,dy*k);g.scale(-1,1);g.drawImage(c,sx*k,sy*k,w*k,h*k,0,0,w*k,h*k);g.restore()}
+  note="สกินเก่า 64×32 ถูกแปลงเป็น 64×64 ให้แล้ว (แขนขาซ้ายคัดลอกจากด้านขวา)";return c}
 
 /* ---------- geometry ---------- */
 function pf(u,v,sx,sy,sz,ch,k){const t=sy-ch,f=(a,b,w,h,fl)=>({uv:[a*k,(fl?b+h:b)*k],uv_size:[w*k,(fl?-h:h)*k]});
@@ -207,7 +240,7 @@ function headOffset(els,mn,mx){
 }
 /* ---------- bbmodel → Bedrock: อบเท็กซ์เจอร์ทีละหน้า รองรับ cube และ mesh ทุกทรง ---------- */
 const RU={north:[[-1,0,0],[0,1,0]],south:[[1,0,0],[0,1,0]],east:[[0,0,-1],[0,1,0]],west:[[0,0,1],[0,1,0]],up:[[1,0,0],[0,0,-1]],down:[[1,0,0],[0,0,1]]};
-const OPT={ord:"ZYX",mflip:0,ds:true};
+const OPT={ord:"ZYX",ds:true};
 const mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
 const apv=(R,v)=>R.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
 const toE=R=>{const b=Math.asin(Math.max(-1,Math.min(1,-R[2][0]))),D=180/Math.PI;return Math.abs(R[2][0])<.999999?[Math.atan2(R[2][1],R[2][2])*D,b*D,Math.atan2(R[1][0],R[0][0])*D]:[Math.atan2(-R[1][2],R[1][1])*D,b*D,0]};
@@ -247,14 +280,14 @@ function packPatches(list,cap){
     let H=64;while(H<y+row)H*=2;if(ok&&H<=W)return{W,H,U}}
   return null}
 let bakeStats={};
-function bbBake(id,sl){
+function bbBakeRaw(id,sl){
   sl=shown(sl);
   const gm={},where={},def=SL[sl].d;(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});
   const canon=n=>{const k=String(n||"").toLowerCase().replace(/[\s_.\-]/g,"");return Object.keys(PV).find(p=>p.toLowerCase()===k)||AL3[k]};
   const rotOf=r=>r&&(r[0]||r[1]||r[2])?eRo(r,OPT.ord):null;
   const walk=(n,bone,chain,hang)=>{if(typeof n==="string"){where[n]={bone,chain,hang};return}
     const g=Object.assign({},gm[n.uuid]||{},n),R=rotOf(g.rotation);
-    const b=g._attach&&PV[g._attach]?g._attach:canon(g.name)||bone;const h=bb.name==="auto_parts"&&/^(back_hair|backstrand|strand)/.test(g.name)?{name:"hair_"+g.name.toLowerCase(),at:g.origin}:hang;(g.children||[]).forEach(c=>walk(c,b,R?[[g.origin||[0,0,0],R]].concat(chain):chain,h))};
+    const b=g._attach&&PV[g._attach]?g._attach:canon(g.name)||bone;const h=hang;(g.children||[]).forEach(c=>walk(c,b,R?[[g.origin||[0,0,0],R]].concat(chain):chain,h))};
   (bb.outliner||[]).forEach(n=>walk(n,null,[]));
   const world=(p,list)=>list.reduce((v,[o,R])=>rotP(v,o,R),p);
   const cubesIn=[],facesIn=[],stats={cube:0,mesh:0,faces:0,unknown:{},noTex:0,scale:1};
@@ -316,6 +349,12 @@ function bbBake(id,sl){
   bakeStats=stats;
   return{canvas:cv,geo:{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:id,texture_width:pack.W,texture_height:pack.H,visible_bounds_width:6,visible_bounds_height:6,visible_bounds_offset:[0,1,0]},bones:Object.values(B)}]}}}
 
+// เก็บผล bake ไว้ใช้ซ้ำจนกว่า build() ครั้งถัดไป (ทุกการแก้โมเดลเรียก build() อยู่แล้ว)
+const bakeCache=new Map();
+function bbBake(id,sl){
+  const key=shown(sl)+"|"+R+"|"+OPT.ord;let c=bakeCache.get(key);
+  if(!c){const r=bbBakeRaw(id,sl);c={canvas:r.canvas,geo:JSON.stringify(r.geo),stats:bakeStats};bakeCache.set(key,c)}
+  bakeStats=c.stats;const geo=JSON.parse(c.geo);geo["minecraft:geometry"][0].description.identifier=id;return{canvas:c.canvas,geo}}
 const geoFor=(id,sl)=>mode==="bb"?bbBake(id,sl).geo:mkGeo(id,partsFor(sl));
 
 /* ---------- texture + preview ---------- */
@@ -324,7 +363,8 @@ function looksLikeSkin(im){
   const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(im,0,0,64,64);
   const fill=(x,y)=>{const d=g.getImageData(x,y,8,8).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>20)n++;return n/64};
   return fill(0,0)<.05&&fill(24,0)<.3&&fill(8,8)>.6}
-function build(){
+function build(keepJ){
+  bakeCache.clear();
   $("autop").hidden=!img||mode==="bb"||mode==="all";
   if(!img)return;
   if(mode==="all"&&looksLikeSkin(img)){note="ไฟล์นี้เป็นสกิน เลยสลับจาก 'รูปเดียว' เป็น 'หัวจากสกิน' ให้";mode="skin";[...$("seg").children].forEach(x=>x.classList.toggle("on",x.dataset.m===mode));setUI();return}
@@ -344,7 +384,7 @@ function build(){
   const cvs=$("cv"),sc=384/Math.max(tex.width,tex.height);cvs.width=Math.round(tex.width*sc);cvs.height=Math.round(tex.height*sc);
   const p=cvs.getContext("2d");p.imageSmoothingEnabled=false;p.drawImage(tex,0,0,cvs.width,cvs.height);
   try{const sl=slots(),g=baked?baked.geo:mkGeo("g",[].concat(...(sl.length>1?["head","chest","legs"]:sl).map(partsFor)));tex.toBlob(bl=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(bl);try{renderGeo(g,blobUrl)}catch(er){$("msg").textContent="แสดงตัวอย่างไม่ได้: "+er.message}})}catch(er){$("msg").textContent="ผิดพลาด: "+er.message;return}
-  drawIcons();$("dl").disabled=false;$("msg").textContent=(note?"ℹ️ "+note+" · ":"")+(warn?"⚠️ "+warn+" · ":"")+`พร้อมสร้าง · เท็กซ์เจอร์ ${tex.width}×${tex.height}px`;note="";if(mode==="bb"){$("chk").hidden=false;$("jt").hidden=false;inspect();renderJoints()}
+  drawIcons();$("dl").disabled=false;$("msg").textContent=(note?"ℹ️ "+note+" · ":"")+(warn?"⚠️ "+warn+" · ":"")+`พร้อมสร้าง · เท็กซ์เจอร์ ${tex.width}×${tex.height}px`;note="";if(mode==="bb"){$("chk").hidden=false;$("jt").hidden=false;inspect();if(!keepJ)renderJoints()}
 }
 let blobUrl=null,rx=-12,ry=-25;const spin=()=>$("cube").style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
 function boxUV(c){if(!Array.isArray(c.uv))return c.uv;const[u,v]=c.uv,[x,y,z]=c.size;
@@ -470,18 +510,17 @@ let refSeg=null;
 $("rf").onchange=async e=>{const f=e.target.files[0];refSeg=f?await segRef(f,+$("rt").value):null;refFile=f||null;if(refSeg){const c=document.createElement("canvas");c.width=refSeg.width;c.height=refSeg.height;c.getContext("2d").putImageData(refSeg,0,0);$("cmpout").innerHTML="";c.style.cssText="width:110px";const p=document.createElement("p");p.className="h";p.textContent="ภาพอ้างอิงที่ตัดพื้นหลังแล้ว (ผิดให้ปรับความไว)";$("cmpout").append(p,c)}};
 let refFile=null;
 $("rt").onchange=async()=>{if(refFile)refSeg=await segRef(refFile,+$("rt").value)};
-function fitRef(){ // best view then best options vs reference image
+function fitRef(){ // หามุมมองที่ตรงที่สุด แล้วลองลำดับหมุน ZYX/XYZ เทียบกับภาพอ้างอิง
   const rs=SEGSZ(refSeg),gt=()=>tdata(tex),mk=()=>geoQuads(geoFor("g",slots()[0]));
   let best={score:-1};const q0=mk();
   for(const y of[0,30,-30,60,-60,90,-90,150,-150,180])for(const p of[0,-15,-30,15]){const r=cmp(rs,raster(q0,gt,y,p,SZ));if(r.score>best.score)best={y,p,...r}}
-  const base={ord:OPT.ord,mf:OPT.mflip},res=[{ord:OPT.ord,mf:OPT.mflip,score:best.score}];
-  let bo={ord:OPT.ord,mf:OPT.mflip,score:best.score,r:best};
-  for(const ord of["ZYX","XYZ"])for(const mf of[0,1,2,3]){OPT.ord=ord;OPT.mflip=mf;const r=cmp(rs,raster(mk(),gt,best.y,best.p,SZ));res.push({ord,mf,score:r.score});if(r.score>bo.score+.005)bo={ord,mf,score:r.score,r}}
-  OPT.ord=bo.ord;OPT.mflip=bo.mf;return{best,bo,before:best.score}}
+  let bo={ord:OPT.ord,score:best.score,r:best};const cur=OPT.ord;
+  for(const ord of["ZYX","XYZ"]){OPT.ord=ord;const r=cmp(rs,raster(mk(),gt,best.y,best.p,SZ));if(r.score>bo.score+.005)bo={ord,score:r.score,r}}
+  OPT.ord=bo.ord;return{best,bo,before:best.score}}
 function SEGSZ(id){const S=Math.max(id.width,id.height),c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d");g.putImageData(id,(S-id.width)>>1,(S-id.height)>>1);return g.getImageData(0,0,S,S)}
 $("cs").onclick=()=>{try{if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}runSelf()}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
 $("rc").onclick=()=>{try{if(!refSeg){$("cmpout").textContent="เลือกภาพอ้างอิงก่อน";return}if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}
-  const r=fitRef();build();showCmp(r.bo.r,`เทียบกับภาพ: มุม ${vname(r.best.y,r.best.p)} คะแนน ${pc(r.before)} → ${pc(r.bo.score)} · ใช้ลำดับหมุน ${OPT.ord}, กลับลาย mesh ${OPT.mflip}`)}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
+  const r=fitRef();build();showCmp(r.bo.r,`เทียบกับภาพ: มุม ${vname(r.best.y,r.best.p)} คะแนน ${pc(r.before)} → ${pc(r.bo.score)} · ใช้ลำดับหมุน ${OPT.ord}`)}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
 /* ---------- double-sided planes + joints ---------- */
 function cover(f){const im=bbImgs[f.texture];if(!im)return 1;const T=(bb.textures||[])[f.texture]||{},kx=im.width/(T.uv_width||im.width),ky=im.height/(T.uv_height||im.height),dd=tdata(im);
   const xa=Math.min(f.uv[0],f.uv[2])*kx,xb=Math.max(f.uv[0],f.uv[2])*kx,ya=Math.min(f.uv[1],f.uv[3])*ky,yb=Math.max(f.uv[1],f.uv[3])*ky;let n=0,t=0;
@@ -493,39 +532,120 @@ function dsFaces(e){const F=e.faces||{};if(!OPT.ds||!e.from||!e.to||e._pf)return
     if(ca>=.05&&cb<.05){if(out===F)out={...F};out[b]={...fb,uv:mir(fa),texture:fa.texture}}else if(cb>=.05&&ca<.05){if(out===F)out={...F};out[a]={...fa,uv:mir(fb),texture:fb.texture}}});
   return out}
 function jnodes(){const gm={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});const out=[];
-  const walk=(n,d,par)=>{if(typeof n==="string")return;out.push({n,h:gm[n.uuid]||n,d,par});(n.children||[]).forEach(c=>walk(c,d+1,n))};(bb.outliner||[]).forEach(n=>walk(n,0,null));return out}
+  const walk=(n,d,par)=>{if(typeof n==="string")return;out.push({n,h:(n.origin!==undefined?n:gm[n.uuid])||n,d,par});(n.children||[]).forEach(c=>walk(c,d+1,n))};(bb.outliner||[]).forEach(n=>walk(n,0,null));return out}
 function allEls(n,o=[]){(n.children||[]).forEach(c=>{if(typeof c==="string")o.push(c);else allEls(c,o)});return o}
 function rmIds(ids){const clean=n=>{if(n.children){n.children=n.children.filter(c=>typeof c==="string"?!ids.has(c):true);n.children.forEach(c=>{if(typeof c!=="string")clean(c)})}};
   bb.outliner=(bb.outliner||[]).filter(c=>typeof c!=="string"||!ids.has(c));bb.outliner.forEach(c=>{if(typeof c!=="string")clean(c)})}
 const jtl=(ok,t)=>{const L=$("jtlog");L.innerHTML="";const li=document.createElement("li");li.textContent=(ok?"✅ ":"❌ ")+t;L.appendChild(li)};
+const JOPEN=new Set();
+const FN=n=>{n=String(n||"group");const m=[[/^back_hair/,"ผมหลัง"],[/^backstrand/,"ปอยหลัง"],[/^strand/,"ปอยหน้า"],[/^tuft/,"จอนข้าง"],[/^bow/,"โบว์"],[/^ahoge/,"ปอยชี้ขึ้น"]].find(([r])=>r.test(n));return m?m[1]+" · "+n:n};
+let jRaf=0;const liveBuild=()=>{cancelAnimationFrame(jRaf);jRaf=requestAnimationFrame(()=>build(true))};
 function renderJoints(){
   const L=$("jlist"),P=$("jp"),AT=$("jat"),J=jnodes();L.innerHTML="";P.innerHTML="";
   const op=(s,v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.appendChild(o)};
-  op(P,"","(ระดับบนสุด)");J.forEach(({n,h})=>op(P,n.uuid,h.name||"group"));
+  op(P,"","(ระดับบนสุด)");J.forEach(({n,h})=>op(P,n.uuid,FN(h.name)));
   if(!AT.options.length){op(AT,"","ไม่ผูก (อัตโนมัติ)");Object.keys(PV).forEach(k=>op(AT,k,k))}
   J.forEach(({n,h,d,par})=>{
-    const row=document.createElement("div");row.style.cssText=`border:1px solid var(--bd);border-radius:10px;padding:8px;margin-left:${Math.min(d,4)*10}px;display:grid;gap:6px`;
-    const t=document.createElement("b");t.style.fontSize=".85rem";t.textContent=`${h.name||"group"} · ${(n.children||[]).filter(c=>typeof c==="string").length} ชิ้น`+(h._attach?` · ผูก ${h._attach}`:"");row.appendChild(t);
-    const mk=(lab,key)=>{const w=document.createElement("div");w.style.cssText="display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:4px;align-items:center;font-size:.75rem;color:var(--mu)";
-      const sp=document.createElement("span");sp.textContent=lab;w.appendChild(sp);
-      for(let i=0;i<3;i++){const inp=document.createElement("input");inp.type="number";inp.step="0.1";inp.value=(h[key]||[0,0,0])[i];inp.style.cssText="padding:5px;min-width:0";inp.onchange=()=>{const a=(h[key]||[0,0,0]).slice();a[i]=+inp.value||0;h[key]=a;build()};w.appendChild(inp)}return w};
-    row.append(mk("จุดหมุน","origin"),mk("มุมหมุน","rotation"));
+    const row=document.createElement("details"),sm=document.createElement("summary"),body=document.createElement("div");
+    row.style.cssText=`border:1px solid var(--bd);border-radius:10px;padding:8px;margin-left:${Math.min(d,3)*8}px`;body.style.cssText="display:grid;gap:8px;margin-top:8px";
+    row.open=JOPEN.has(n.uuid);row.ontoggle=()=>{if(row.open)JOPEN.add(n.uuid);else JOPEN.delete(n.uuid)};
+    const t=document.createElement("b");t.style.fontSize=".85rem";t.textContent=`${FN(h.name)} · ${(n.children||[]).filter(c=>typeof c==="string").length} ชิ้น`+(h._attach?` · ผูก ${h._attach}`:"");sm.appendChild(t);
+    const mk=(lab,key,slide)=>{const w=document.createElement("div");w.style.cssText="display:grid;gap:4px";
+      const r1=document.createElement("div");r1.style.cssText="display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:4px;align-items:center;font-size:.75rem;color:var(--mu)";
+      const sp=document.createElement("span");sp.textContent=lab;r1.appendChild(sp);const nums=[],rngs=[];
+      const set=(i,v)=>{const a=(h[key]||[0,0,0]).slice();a[i]=v;h[key]=a;if(n!==h&&key in n)n[key]=a.slice()};
+      for(let i=0;i<3;i++){const inp=document.createElement("input");inp.type="number";inp.step="0.1";inp.value=(h[key]||[0,0,0])[i];inp.style.cssText="padding:5px;min-width:0";
+        inp.oninput=()=>{if(inp.value===""||!isFinite(+inp.value))return;set(i,+inp.value);if(rngs[i])rngs[i].value=inp.value;liveBuild()};nums.push(inp);r1.appendChild(inp)}
+      w.appendChild(r1);
+      if(slide){const r2=document.createElement("div");r2.style.cssText="display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:4px;align-items:center";r2.appendChild(document.createElement("span"));
+        for(let i=0;i<3;i++){const rg=document.createElement("input");rg.type="range";rg.min=-180;rg.max=180;rg.step=1;rg.value=(h[key]||[0,0,0])[i];rg.style.cssText="padding:0;min-width:0";
+          rg.oninput=()=>{nums[i].value=rg.value;set(i,+rg.value);liveBuild()};rngs.push(rg);r2.appendChild(rg)}w.appendChild(r2)}
+      return w};
+    body.append(mk("จุดหมุน","origin",false),mk("มุมหมุน","rotation",true));
     const sel=document.createElement("select");sel.style.padding="5px";op(sel,"","ผูกอัตโนมัติ");Object.keys(PV).forEach(k=>op(sel,k,"ผูกกับ "+k));sel.value=h._attach||"";sel.onchange=()=>{if(sel.value)h._attach=sel.value;else delete h._attach;build()};
     const bar=document.createElement("div");bar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     const btn=(tx,fn)=>{const b=document.createElement("button");b.textContent=tx;b.style.cssText="padding:6px 10px;font-size:.75rem";b.onclick=fn;return b};
+    const detach=()=>{const arr=par?par.children:bb.outliner,i=arr.indexOf(n);if(i>=0)arr.splice(i,1);if(bb.groups)bb.groups=bb.groups.filter(g=>g.uuid!==n.uuid)};
     bar.append(
-      btn(h._rot0?"เปิดหมุน":"ปิดหมุน",()=>{if(h._rot0){h.rotation=h._rot0;delete h._rot0}else{h._rot0=h.rotation||[0,0,0];h.rotation=[0,0,0]}build()}),
+      btn(h._rot0?"เปิดหมุน":"ปิดหมุน",()=>{if(h._rot0){h.rotation=h._rot0;delete h._rot0}else{h._rot0=h.rotation||[0,0,0];h.rotation=[0,0,0]}if(n!==h&&"rotation"in n)n.rotation=h.rotation.slice();build()}),
       btn("ซ่อน/แสดง",()=>{const ids=new Set(allEls(n)),els=(bb.elements||[]).filter(e=>ids.has(e.uuid)),hid=els.length&&els.every(e=>e.export===false);els.forEach(e=>{if(hid)delete e.export;else e.export=false});build()}),
-      btn("ลบข้อต่อ",()=>{const arr=par?par.children:bb.outliner,i=arr.indexOf(n);arr.splice(i,1,...(n.children||[]));if(bb.groups)bb.groups=bb.groups.filter(g=>g.uuid!==n.uuid);build()}));
-    row.append(sel,bar);L.appendChild(row)});
+      btn("ลบข้อต่อ (เก็บชิ้นไว้)",()=>{const arr=par?par.children:bb.outliner,i=arr.indexOf(n);if(i>=0)arr.splice(i,1,...(n.children||[]));if(bb.groups)bb.groups=bb.groups.filter(g=>g.uuid!==n.uuid);build()}),
+      btn("ลบพร้อมชิ้น",()=>{const ids=new Set(allEls(n));bb.elements=(bb.elements||[]).filter(e=>!ids.has(e.uuid));detach();build()}));
+    body.append(sel,bar);row.append(sm,body);L.appendChild(row)});
 }
 $("ja").onclick=()=>{try{if(!bb){jtl(0,"อัปโหลดไฟล์ .bbmodel ก่อน");return}
   const nums=s=>String(s).split(/[ ,]+/).filter(Boolean).map(Number),o=nums($("jo").value),r=nums($("jrr").value);
   if(o.length!==3||r.length!==3||[...o,...r].some(v=>!isFinite(v)))throw new Error("จุดหมุนและมุมหมุนต้องเป็นตัวเลข 3 ค่า เช่น 0,24,0");
-  const node={uuid:crypto.randomUUID(),name:$("jn").value.trim()||"joint",origin:o,rotation:r,children:[]};if($("jat").value)node._attach=$("jat").value;
+  const node={uuid:uuid(),name:$("jn").value.trim()||"joint",origin:o,rotation:r,children:[]};if($("jat").value)node._attach=$("jat").value;
   const q=$("jm").value.trim();let n=0;if(q){const els=BB.sel(q).els,ids=new Set(els.map(e=>e.uuid));rmIds(ids);node.children=els.map(e=>e.uuid);n=els.length}
   const pu=$("jp").value,pn=pu?jnodes().find(x=>x.n.uuid===pu):null;if(pn)pn.n.children=(pn.n.children||[]).concat([node]);else bb.outliner=(bb.outliner||[]).concat([node]);
   build();jtl(1,`เพิ่มข้อต่อ "${node.name}" แล้ว · ใส่ ${n} ชิ้น`)}catch(er){jtl(0,String(er&&er.message||er))}};
+
+/* ---------- สคริปต์แก้โมเดล: ตัวช่วย BB ---------- */
+const bbLog=(ok,t)=>{const L=$("jlog"),li=document.createElement("li");li.textContent=(ok?"✅ ":"❌ ")+t;L.appendChild(li)};
+const BB=(()=>{
+  const num=(v,nm)=>{v=Number(v);if(!isFinite(v))throw new Error(nm+" ต้องเป็นตัวเลข");return v};
+  const world=()=>{const gm={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});
+    const G=[],E=new Map((bb.elements||[]).map(e=>[e.uuid,e]));
+    const walk=(n,par)=>{if(typeof n==="string")return;const g=gm[n.uuid]||null;G.push({n,g,par,name:String(n.name||(g&&g.name)||"")});(n.children||[]).forEach(c=>walk(c,n))};
+    (bb.outliner||[]).forEach(n=>walk(n,null));return{G,E,gm}};
+  const sub=n=>{const ids=[],groups=[];const w=x=>{if(typeof x==="string"){ids.push(x);return}groups.push(x);(x.children||[]).forEach(w)};w(n);return{ids,groups}};
+  const objs=x=>[...new Set([x.n,x.g].filter(Boolean))];
+  const rx=q=>{if(q instanceof RegExp)return new RegExp(q.source,q.flags.replace("g",""));const s=String(q);try{return new RegExp(s,"i")}catch(e){return new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")}};
+  // ชื่อที่ตรงเป๊ะ (ไม่สนตัวพิมพ์) มาก่อน ถ้าไม่มีค่อยใช้ regex แบบค้นบางส่วน
+  function sel(q){const{G,E}=world();let gs=[],es=[];const all=[...E.values()];
+    if(!(q instanceof RegExp)){const s=String(q).toLowerCase();gs=G.filter(x=>x.name.toLowerCase()===s);es=all.filter(e=>String(e.name||"").toLowerCase()===s)}
+    if(!gs.length&&!es.length){const r=rx(q);gs=G.filter(x=>r.test(x.name));es=all.filter(e=>r.test(String(e.name||"")))}
+    const ids=new Set(es.map(e=>e.uuid)),grp=new Map(gs.map(x=>[x.n.uuid,x]));
+    for(const x of gs){const st=sub(x.n);st.ids.forEach(i=>ids.add(i));st.groups.forEach(n=>{if(!grp.has(n.uuid)){const f=G.find(y=>y.n===n);if(f)grp.set(n.uuid,f)}})}
+    const inner=new Set();gs.forEach(x=>sub(x.n).groups.forEach(n=>{if(n!==x.n)inner.add(n)}));
+    return{els:[...ids].map(i=>E.get(i)).filter(Boolean),groups:[...grp.values()],roots:gs.filter(x=>!inner.has(x.n)),direct:es,allRoots:gs}}
+  const need=(q,s)=>{if(!s.els.length&&!s.groups.length)throw new Error(`ไม่พบ "${q}" (ชื่อชิ้นหรือ group)`);return s};
+  const cnt=s=>`${s.groups.length} group · ${s.els.length} ชิ้น`;
+  const add=(p,d)=>p.map((v,i)=>v+d[i]);
+  const scaleEl=(e,o,k)=>{const sc=p=>p.map((v,i)=>o[i]+(v-o[i])*k);for(const key of["from","to","origin"])if(e[key])e[key]=sc(e[key]);
+    if(e.vertices)for(const id in e.vertices)e.vertices[id]=e.vertices[id].map(v=>v*k);if(e.inflate)e.inflate*=k};
+  return{
+    sel,
+    find(q){const s=sel(q);bbLog(1,`find "${q}": ${cnt(s)}`+(s.groups.length?" · group: "+s.groups.map(x=>x.name).join(", "):""));return s},
+    move(q,x=0,y=0,z=0){const s=need(q,sel(q)),d=[num(x,"x"),num(y,"y"),num(z,"z")];
+      s.els.forEach(e=>{for(const k of["from","to","origin"])if(e[k])e[k]=add(e[k],d)});
+      s.groups.forEach(g=>objs(g).forEach(o=>{if(o.origin)o.origin=add(o.origin,d)}));
+      bbLog(1,`move "${q}" ${d.join(",")} · ${cnt(s)}`);return s},
+    rot(q,x=0,y=0,z=0){const s=need(q,sel(q)),r=[num(x,"rx"),num(y,"ry"),num(z,"rz")];
+      s.allRoots.forEach(g=>objs(g).forEach(o=>{o.rotation=r.slice()}));s.direct.forEach(e=>{e.rotation=r.slice()});
+      bbLog(1,`rot "${q}" ตั้งมุมหมุน ${r.join(",")} · ${s.allRoots.length+s.direct.length} รายการ`);return s},
+    scale(q,k){const s=need(q,sel(q));k=num(k,"k");if(k<=0)throw new Error("k ต้องมากกว่า 0");const{E,gm}=world(),done=new Set();
+      for(const r of s.roots){const o=(r.n.origin||(r.g&&r.g.origin)||[0,0,0]).slice(),st=sub(r.n);
+        st.ids.forEach(id=>{const e=E.get(id);if(e&&!done.has(id)){done.add(id);scaleEl(e,o,k)}});
+        st.groups.forEach(n=>{if(n===r.n)return;objs({n,g:gm[n.uuid]}).forEach(h=>{if(h.origin)h.origin=h.origin.map((v,i)=>o[i]+(v-o[i])*k)})})}
+      for(const e of s.direct){if(done.has(e.uuid))continue;done.add(e.uuid);scaleEl(e,e.from&&e.to?e.from.map((v,i)=>(v+e.to[i])/2):(e.origin||[0,0,0]),k)}
+      bbLog(1,`scale "${q}" ×${k} · ${cnt(s)}`);return s},
+    del(q){const s=need(q,sel(q)),ids=new Set(s.els.map(e=>e.uuid)),gids=new Set(s.groups.map(x=>x.n.uuid));
+      bb.elements=(bb.elements||[]).filter(e=>!ids.has(e.uuid));
+      for(const x of s.roots){const arr=x.par?x.par.children:bb.outliner,i=arr?arr.indexOf(x.n):-1;if(i>=0)arr.splice(i,1)}
+      rmIds(ids);if(bb.groups)bb.groups=bb.groups.filter(g=>!gids.has(g.uuid));
+      bbLog(1,`del "${q}" · ${cnt(s)}`);return s}}
+})();
+function lineRun(code){
+  for(const raw of code.split("\n")){const line=raw.replace(/\/\/.*$/,"").trim();if(!line)continue;
+    const m=line.match(/^BB\.(move|rot|scale|del|find)\s*\((.*)\)\s*;?$/);if(!m)throw new Error("บรรทัดนี้รันไม่ได้ในโหมดจำกัด (ใช้ได้เฉพาะ BB.xxx(...) บรรทัดละคำสั่ง): "+line);
+    let a;try{a=JSON.parse("["+m[2].replace(/'([^'"]*)'/g,'"$1"')+"]")}catch(e){throw new Error("อ่านค่าในวงเล็บไม่ได้: "+line)}
+    BB[m[1]](...a)}}
+$("jr").onclick=()=>{
+  if(!bb){$("jlog").innerHTML="";bbLog(0,"อัปโหลดไฟล์ .bbmodel ก่อน");return}
+  $("jlog").innerHTML="";const snap=JSON.stringify(bb),code=$("js").value;
+  try{let f=null;try{f=new Function("bb","BB",code)}catch(e){if(e instanceof SyntaxError)throw e}
+    if(f)f(bb,BB);else lineRun(code);
+    build();bbLog(1,"เสร็จแล้ว ดูผลที่ตัวอย่าง 3D ด้านบน")}
+  catch(er){bb=JSON.parse(snap);build();bbLog(0,String(er&&er.message||er)+" · ยกเลิกการเปลี่ยนแปลงของรอบนี้ทั้งหมด")}};
+$("jz").onclick=()=>{$("jlog").innerHTML="";if(!bbOrig){bbLog(0,"ยังไม่มีไฟล์เดิมให้ย้อน");return}
+  bb=JSON.parse(bbOrig);build();bbLog(1,"ย้อนกลับเป็นไฟล์ตอนอัปโหลดแล้ว (รวมการแก้ที่ ⑥ ข้อต่อด้วย)")};
+$("jd").onclick=async()=>{
+  try{if(!bb){$("jlog").innerHTML="";bbLog(0,"อัปโหลดไฟล์ .bbmodel ก่อน");return}
+    const nm=String(bb.name||"model").replace(/[^\p{L}\p{N} _.-]/gu,"").trim()||"model",fn=nm+"_edited.bbmodel";
+    await saveFile(fn,new Blob([JSON.stringify(bb)],{type:"application/json"}));bbLog(1,"บันทึกแล้ว: "+fn)}
+  catch(er){bbLog(0,String(er&&er.message||er))}};
 
 /* ---------- login gate + usage log + admin ---------- */
 const ADM_HASH="";
@@ -582,36 +702,46 @@ initAuth();
 /* ---------- auto parts from a plain PNG ---------- */
 function findIslands(im){
   const U=im.width/64,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
-  const W=c.width,H=c.height,d=g.getImageData(0,0,W,H).data,cell=Math.max(1,Math.floor(U/2)),gw=Math.floor(W/cell),gh=Math.floor(H/cell),y16=Math.floor(16*U/cell);
+  const W=c.width,H=c.height,d=g.getImageData(0,0,W,H).data,cell=1,gw=Math.floor(W/cell),gh=Math.floor(H/cell),y16=Math.floor(16*U/cell);
   const occ=new Uint8Array(gw*gh),dl=new Uint8Array(gw*gh),lab=new Int32Array(gw*gh),out=[];
   for(let y=y16;y<gh;y++)for(let x=0;x<gw;x++){let o=0;for(let yy=y*cell;yy<(y+1)*cell&&!o;yy++)for(let xx=x*cell;xx<(x+1)*cell;xx++)if(d[(yy*W+xx)*4+3]>32){o=1;break}occ[y*gw+x]=o}
-  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(occ[y*gw+x])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const ny=y+dy,nx=x+dx;if(ny>=0&&ny<gh&&nx>=0&&nx<gw)dl[ny*gw+nx]=1}
+  dl.set(occ); // ไม่ขยายขอบ: แยกชิ้นกันแม้เว้นแค่ 1px
   let n=0;
   for(let s=0;s<gw*gh;s++){if(!dl[s]||lab[s])continue;n++;const st=[s];lab[s]=n;let x0=1e9,y0=1e9,x1=-1,y1=-1;
     while(st.length){const i=st.pop(),cy=Math.floor(i/gw),cx=i%gw;if(occ[i]){x0=Math.min(x0,cx);x1=Math.max(x1,cx);y0=Math.min(y0,cy);y1=Math.max(y1,cy)}
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const ny=cy+dy,nx=cx+dx;if(ny<0||ny>=gh||nx<0||nx>=gw)continue;const j=ny*gw+nx;if(dl[j]&&!lab[j]){lab[j]=n;st.push(j)}}}
     if(x1<0)continue;let px=0,lum=0,a0=1e9,b0=1e9,a1=-1,b1=-1;
     for(let y=y0*cell;y<(y1+1)*cell;y++)for(let x=x0*cell;x<(x1+1)*cell;x++){const o=(y*W+x)*4;if(d[o+3]>32){px++;lum+=.3*d[o]+.59*d[o+1]+.11*d[o+2];if(x<a0)a0=x;if(x>a1)a1=x;if(y<b0)b0=y;if(y>b1)b1=y}}
-    if(px<U*U*.4)continue;out.push({x:a0/U,y:b0/U,w:(a1-a0+1)/U,h:(b1-b0+1)/U,px,lum:lum/px})}
-  return out.sort((a,b)=>a.x-b.x)}
+    out.push({x:a0/U,y:b0/U,w:(a1-a0+1)/U,h:(b1-b0+1)/U,px,lum:lum/px})}
+  // เศษเล็ก (ปลายผมหลุด) รวมเข้าชิ้นใหญ่ที่อยู่ห่างไม่เกินครึ่งช่อง
+  const big=out.filter(o=>o.px>=U*U*.4);
+  for(const t of out){if(t.px>=U*U*.4)continue;const p=big.find(o=>t.x<=o.x+o.w+.5&&t.x+t.w>=o.x-.5&&t.y<=o.y+o.h+.5&&t.y+t.h>=o.y-.5);if(!p)continue;
+    const x1=Math.max(p.x+p.w,t.x+t.w),y1=Math.max(p.y+p.h,t.y+t.h);p.x=Math.min(p.x,t.x);p.y=Math.min(p.y,t.y);p.w=x1-p.x;p.h=y1-p.y}
+  return big.sort((a,b)=>a.x-b.x)}
 function bbFromPng(im){
-  const isl=findIslands(im),uid=()=>crypto.randomUUID(),els=[],kids=[],cnt={back:0,strand:0,bang:0,backs:0,bow:0};
+  const isl=findIslands(im),uid=()=>uuid(),els=[],kids=[],cnt={back:0,strand:0,bang:0,backs:0,bow:0};
   const F=o=>({north:{uv:[8+o,8,16+o,16],texture:0},east:{uv:[o,8,8+o,16],texture:0},south:{uv:[24+o,8,32+o,16],texture:0},west:{uv:[16+o,8,24+o,16],texture:0},up:{uv:[16+o,8,8+o,0],texture:0},down:{uv:[24+o,0,16+o,8],texture:0}});
   const hu=uid(),tu=uid();
   els.push({type:"cube",name:"Head",from:[-4,24,-4],to:[4,32,4],origin:[0,0,0],box_uv:false,faces:F(0),uuid:hu},{type:"cube",name:"Hat Layer",from:[-4,24,-4],to:[4,32,4],inflate:.5,origin:[0,0,0],box_uv:false,faces:F(32),uuid:tu});kids.push(hu,tu);
   const add=(name,x0,x1,yTop,yBot,z,uvN,uvS)=>{const eu=uid(),cx=(x0+x1)/2;
     els.push({type:"cube",name,from:[x0,yBot,z],to:[x1,yTop,z],origin:[cx,yTop,z],box_uv:false,faces:{north:{uv:uvN,texture:0},south:{uv:uvS,texture:0}},uuid:eu});
     kids.push({uuid:uid(),name,origin:[cx,yTop,z],rotation:[0,0,0],children:[eu]})};
+  // ผังคอมมิชชัน: ผมหลังแผ่นใหญ่อยู่ฝั่งขวาของรูป (x≥36) ตำแหน่งบนรูปจึงบอกชนิดชิ้นได้
+  const com=isl.some(s=>s.x>=36&&s.w>=12&&s.h>=8);
   for(const s of isl){
-    const A=[Math.floor(s.x),Math.floor(s.y),Math.ceil(s.x+s.w),Math.ceil(s.y+s.h)],M=[A[2],A[1],A[0],A[3]],w=A[2]-A[0],h=A[3]-A[1],big=s.w>=8&&s.h>=8,dark=s.lum<90&&!big;
-    if(big){const k=cnt.back++;add("back_hair"+(k?"_"+(k+1):""),-w*9/16,w*9/16,27,27-h,4.6+.05*k,M,A)}
+    const A=[Math.floor(s.x),Math.floor(s.y),Math.ceil(s.x+s.w),Math.ceil(s.y+s.h)],M=[A[2],A[1],A[0],A[3]],w=A[2]-A[0],h=A[3]-A[1],big=s.w>=7&&s.h>=8,dark=s.lum<90&&!big;
+    if(com&&s.x>=36&&s.w>=12){const k=cnt.back++;add("back_hair"+(k?"_"+(k+1):""),-w/2,w/2,24,24-h,3.7+.05*k,M,A)}
+    else if(com&&s.x>=20&&s.x<36){const k=cnt.backs++,i=1+.4*k,z=3.75+.05*k;add("backstrand_"+(k+1)+"_L",-i-w,-i,24,24-h,z,M,A);add("backstrand_"+(k+1)+"_R",i,i+w,24,24-h,z,A,M)}
+    else if(com&&s.x>=8&&s.x<14&&s.h<=7&&!cnt.bang){cnt.bang++;
+      for(const[sd,q,n,t]of[[1,"R",[8,16,11,22],[14,16,11,22]],[-1,"L",[11,16,8,22],[11,16,14,22]]]){add("tuft_"+q,sd>0?3.2:-6.7,sd>0?6.7:-3.2,29,23,-4.2,n,t);const e=els[els.length-1];e.origin=[5.2*sd,24,-3.2];e.rotation=[0,0,-2.5*sd]}}
+    else if(big){const k=cnt.back++;add("back_hair"+(k?"_"+(k+1):""),-w/2,w/2,24,24-h,3.7+.05*k,M,A)}
     else if(dark){const k=cnt.bow++,top=28+h/2,cx=(k%2?-1:1)*(6.25+.4*Math.floor(k/2));add("bow_"+(k+1),cx-w/2,cx+w/2,top,top-h,-4.4-.05*k,A,M)}
     else if(s.x<16||(s.w<=5&&s.h>=8)){
       if(s.w<=3.5&&s.h<=3.5&&Math.abs(s.w-s.h)<=1){add("ahoge",-w/2,w/2,32.2+h,32.2,-4,A,M)} // ปอยเล็กทรงจัตุรัส = ปอยชี้บนหัว
       else if(!cnt.bang&&s.w<=4&&s.h>=5&&s.h<=7){cnt.bang++; // ชิ้นแรกทางซ้ายของรูป = จอนข้างหัว เอียง 10 องศา
         for(const[sd,q,n,t]of[[1,"R",A,M],[-1,"L",M,A]]){add("tuft_"+q,sd>0?3.5:-3.5-w,sd>0?3.5+w:-3.5,22.3+h,22.3,-4.2,n,t);const e=els[els.length-1];e.origin=[4.5*sd,23.3,-3.2];e.rotation=[0,0,-10*sd]}}
-      else{const k=cnt.strand++,i=1.1+.4*k,z=-3.7-.05*k;add("strand_"+(k+1)+"_R",i,i+w,24,24-h,z,A,M);add("strand_"+(k+1)+"_L",-i-w,-i,24,24-h,z,M,A)}}
-    else{const k=cnt.backs++,i=1+.4*k,z=4.65+.05*k;add("backstrand_"+(k+1)+"_L",-i-w,-i,27,27-h,z,M,A);add("backstrand_"+(k+1)+"_R",i,i+w,27,27-h,z,A,M)}}
+      else{const k=cnt.strand++,i=com?1.1+.4*k:Math.max(0,Math.min(1.1+.4*k,4.5-w)),z=-3.7-.05*k;add("strand_"+(k+1)+"_R",i,i+w,24,24-h,z,A,M);add("strand_"+(k+1)+"_L",-i-w,-i,24,24-h,z,M,A)}}
+    else{const k=cnt.backs++,i=1+.4*k,z=4.65+.05*k;add("backstrand_"+(k+1)+"_L",-i-w,-i,24,24-h,z-.9,M,A);add("backstrand_"+(k+1)+"_R",i,i+w,24,24-h,z-.9,A,M)}}
   const cv=document.createElement("canvas");cv.width=im.width;cv.height=im.height;cv.getContext("2d").drawImage(im,0,0);
   return{cnt,n:isl.length,bb:{meta:{format_version:"4.10",model_format:"free",box_uv:false},name:"auto_parts",resolution:{width:64,height:64},elements:els,groups:[],textures:[{name:"skin.png",width:im.width,height:im.height,uv_width:64,uv_height:64,source:cv.toDataURL("image/png")}],outliner:[{uuid:uid(),name:"Head",origin:[0,24,0],rotation:[0,0,0],children:kids}]}}}
 $("autop").onclick=()=>{try{if(!img)return;const r=bbFromPng(img);if(!r.n){$("msg").textContent="ไม่พบชิ้นเสริมนอกพื้นที่หัวในรูปนี้";return}
@@ -639,12 +769,12 @@ async function saveFile(filename,data,localName){
 const png=c=>new Promise(r=>c.toBlob(r,"image/png"));
 $("dl").onclick=async()=>{
   try{
-    const ns=$("ns").value.toLowerCase().replace(/[^a-z0-9_]/g,"")||"myhead",title=$("name").value||"Custom Wear",L=slots(),multi=L.length>1;
-    const bpU=crypto.randomUUID(),rpU=crypto.randomUUID(),tkey=ns+"_tex";
+    const ns=$("ns").value.toLowerCase().replace(/[^a-z0-9_]/g,"")||"myhead",title=($("name").value||"Custom Wear").replace(/[\r\n]+/g," "),fold=title.replace(/[\\\/:*?"<>|\u0000-\u001f]/g,"").replace(/^[.\s]+|[.\s]+$/g,"").replace(/\s+/g," ")||"Custom Wear",L=slots(),multi=L.length>1;
+    const bpU=uuid(),rpU=uuid(),tkey=ns+"_tex";
     const mf=(n,type,a,b,dep)=>({format_version:2,header:{name:n,description:title,uuid:a,version:[1,0,0],min_engine_version:[1,20,50]},modules:[{type,uuid:b,version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})});
-    const pk=await png(packIcon(256)),z=new JSZip(),bp=z.folder(title+" BP"),rp=z.folder(title+" RP"),itd={},lang=[];
-    bp.file("manifest.json",JSON.stringify(mf(title+" BP","data",bpU,crypto.randomUUID(),rpU),null,2));bp.file("pack_icon.png",pk);
-    rp.file("manifest.json",JSON.stringify(mf(title+" RP","resources",rpU,crypto.randomUUID()),null,2));rp.file("pack_icon.png",pk);
+    const pk=await png(packIcon(256)),z=new JSZip(),bp=z.folder(fold+" BP"),rp=z.folder(fold+" RP"),itd={},lang=[];
+    bp.file("manifest.json",JSON.stringify(mf(title+" BP","data",bpU,uuid(),rpU),null,2));bp.file("pack_icon.png",pk);
+    rp.file("manifest.json",JSON.stringify(mf(title+" RP","resources",rpU,uuid()),null,2));rp.file("pack_icon.png",pk);
     rp.file("textures/attachable/"+tkey+".png",await png(tex));
     for(const sl of L){
       const full=ns+":"+sl,geo="geometry."+ns+"_"+sl,key=ns+"_"+sl,name=multi?title+" "+SL[sl].n:title;
