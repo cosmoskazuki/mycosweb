@@ -1,4 +1,734 @@
-<!doctype html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mycosweb</title>
+<title>Wearable Addon Maker (Standalone)</title>
+<meta name="claude:search" content="เครื่องมือสร้าง addon Minecraft Bedrock สำหรับหัว เสื้อเกราะ กางเกง รองเท้า จากสกินเต็มตัว สกิน 64x64 รูปเดียว หรือไฟล์ Blockbench .bbmodel ความละเอียด 512 หรือ 1024 มีตัวอย่าง 3D หมุนดูได้ ใส่ไอคอนได้">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="jszip.min.js"></script>
+<script>window.JSZip||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>')</script>
+<script>
+window.__STANDALONE=true;
+window.claude={use:async n=>n==="downloads"?{save:async({filename,data})=>{
+  const fn=String(filename).replace(/_addon\.zip$/,"_addon.mcaddon"),b=data instanceof Blob?data:new Blob([data]),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}}:null};
+document.addEventListener("DOMContentLoaded",()=>{["admbtn","priv"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true})});
+</script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mu:#6b6a64;--ac:#3b8a3e;--bd:#dcdad2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--tx:#f0efe9;--mu:#a09f97;--ac:#6cc36f;--bd:#3a3a36}}
+:root[data-theme="dark"]{--bg:#171716;--card:#232321;--tx:#f0efe9;--mu:#a09f97;--ac:#6cc36f;--bd:#3a3a36}
+*{box-sizing:border-box}html{overflow-x:hidden;scroll-padding-top:env(safe-area-inset-top,0px)}
+#cv{width:min(100%,384px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding:16px}
+main{max-width:720px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0}
+.s,.note,.h{color:var(--mu);font-size:.85rem;margin:0}
+.c{min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-size:.85rem;color:var(--mu);display:grid;gap:4px}
+input,select{font:inherit;padding:9px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);width:100%}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sg{display:grid;gap:6px}.sg button{min-width:0;background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-weight:500;padding:9px 2px;font-size:.82rem}
+.sg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.sg button:disabled{opacity:.45}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--ac);color:#fff}
+button:disabled{opacity:.4}
+.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--tx)}.chk input{width:auto}
+.pv{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+canvas{border:1px solid var(--bd);border-radius:8px;max-width:100%;height:auto;image-rendering:pixelated;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0/16px 16px}
+.sc{width:220px;height:320px;perspective:700px;touch-action:none;cursor:grab;position:relative;overflow:hidden;border-radius:10px;background:#8881}
+.cube{position:absolute;left:110px;top:160px;width:0;height:0;transform-style:preserve-3d}
+.f{position:absolute;image-rendering:pixelated;backface-visibility:hidden}
+.ic{display:flex;gap:10px;align-items:center}.ic canvas{width:56px;height:56px;flex:none}.ic label{flex:1}
+#gal figure{margin:0;width:92px;text-align:center;font-size:.7rem;color:var(--mu);display:grid;gap:3px}#gal img{width:92px;height:92px;object-fit:contain;image-rendering:pixelated;border:1px solid var(--bd);border-radius:6px;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0/12px 12px}#gal button{padding:5px;font-size:.7rem}
+#rep{margin:0;padding-left:18px;font-size:.85rem;display:grid;gap:3px;list-style:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="lock" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:360px;display:grid;gap:10px"><h2 style="font-size:1.2rem">🔒 ต้องล็อกอินก่อนใช้งาน</h2><p id="lockmsg" class="h"></p></div></div>
+<main>
+<div><h1>⛏️ Wearable Addon Maker</h1><p class="s">สร้างหัว เกราะ ขา รองเท้า สำหรับ Minecraft Bedrock ความละเอียด 512 / 1024</p><p class="h" id="priv">🔎 เว็บนี้บันทึกการใช้งานเมื่อกดดาวน์โหลด: รหัสผู้ใช้แบบทึบ เวลา โหมด ช่อง และความละเอียด ไม่เก็บไฟล์หรือชื่อไอเท็มที่คุณพิมพ์ เจ้าของเว็บดูได้</p></div>
+
+<div class="c">
+<h2>① เลือกที่มา</h2>
+<div class="sg" id="seg" style="grid-template-columns:repeat(4,1fr)">
+<button data-m="full" class="on">สกินเต็มตัว</button><button data-m="skin">หัวจากสกิน</button><button data-m="all">รูปเดียว</button><button data-m="bb">.bbmodel</button></div>
+<p class="h" id="hint"></p>
+<input type="file" id="file">
+<button id="autop" hidden>🪄 สร้างชิ้นเสริมจากรูปอัตโนมัติ (ผมห้อย โบว์ ผมหลัง) ไม่ต้องมี .bbmodel</button>
+<label class="chk" id="hatw"><input type="checkbox" id="hat" checked> เลเยอร์ชั้นนอก (หมวก/ผม/แขนเสื้อ/กางเกง)</label>
+<label class="chk" id="slimw"><input type="checkbox" id="slim"> แขนเล็ก (สกินแบบ Alex)</label>
+<label id="drw">ผมยาวด้านหลัง: ต่อลงมา <b id="drv">0</b> หน่วย (0 = ปิด)<input type="range" id="dr" min="0" max="16" value="0"></label>
+</div>
+
+<div class="c">
+<h2>② ตั้งค่า</h2>
+<div class="sg" id="seg2" style="grid-template-columns:1fr 1fr"><button data-r="512">512</button><button data-r="1024" class="on">1024</button></div>
+<div class="r"><label>ชื่อไอเท็ม<input id="name" value="Custom Wear"></label><label>namespace (a-z 0-9 _)<input id="ns" value="myhead"></label></div>
+<p class="h">สวมใส่ที่ส่วนไหน</p>
+<div class="sg" id="seg3" style="grid-template-columns:repeat(4,1fr)"><button data-s="head" class="on">ส่วนหัว</button><button data-s="chest">ส่วนเกราะ</button><button data-s="legs">ส่วนขา</button><button data-s="feet">ส่วนรองเท้า</button></div>
+<label class="chk" id="allw"><input type="checkbox" id="allsl"> สร้างครบทั้ง 4 ช่องใน addon เดียว (เป็นชุด)</label>
+<p class="h" id="sh"></p>
+<p class="h">แสดงผลที่ตำแหน่งไหน (แยกจากช่องที่สวม เช่น สวมช่องรองเท้าแต่แสดงที่หัว)</p>
+<div class="sg" id="seg4" style="grid-template-columns:1.5fr repeat(4,1fr)"><button data-p="auto" class="on">ตามช่อง</button><button data-p="head">หัว</button><button data-p="chest">ลำตัว</button><button data-p="legs">ขา</button><button data-p="feet">เท้า</button></div>
+</div>
+
+<div class="c">
+<h2>③ ไอคอน <span class="h">(ไม่บังคับ ถ้าไม่ใส่จะสร้างให้เอง)</span></h2>
+<div class="ic"><canvas id="ci" width="64" height="64"></canvas><label>ไอคอนไอเท็ม<input type="file" id="fi" accept="image/*"></label></div>
+<div class="ic"><canvas id="cp" width="64" height="64"></canvas><label>ไอคอน addon (หน้าเลือก pack)<input type="file" id="fp" accept="image/*"></label></div>
+</div>
+
+<div class="c">
+<h2>④ ตัวอย่างและดาวน์โหลด</h2>
+<div class="pv"><div class="sc" id="scw"><div class="cube" id="cube"></div></div><canvas id="cv" width="256" height="256"></canvas></div>
+<div class="sg" id="vw" style="grid-template-columns:repeat(4,1fr)"><button data-a="0">หน้า</button><button data-a="180">หลัง</button><button data-a="-90">ซ้าย</button><button data-a="90">ขวา</button></div>
+<p class="h">ลากที่ตัวอย่าง 3D เพื่อหมุนดู</p>
+<button id="dl" disabled>ดาวน์โหลด addon (.mcaddon)</button>
+<p class="h" id="msg">อัปโหลดไฟล์ในขั้นตอน ① เพื่อเริ่ม</p>
+<p class="h">ไฟล์ที่ได้เป็น .mcaddon แตะเปิดด้วย Minecraft ได้เลย</p>
+</div>
+<div class="c" id="chk" hidden>
+<h2>⑤ ตรวจสอบกับ .bbmodel</h2>
+<p class="h">รูปที่ดึงออกมาจากไฟล์ .bbmodel (กดปุ่มเพื่อดาวน์โหลดเป็น PNG)</p>
+<div id="gal" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+<ul id="rep"></ul>
+<label class="chk"><input type="checkbox" id="obake" checked> รวม group ซ้อนกัน (ปอยผม โบว์ ชิ้นเสริม) เข้ากับหัวโดยตรง แนะนำ ไม่หลุดตำแหน่งในเกม</label>
+<label class="chk"><input type="checkbox" id="ods" checked> ทำผมแผ่นบางให้เห็นได้ทั้งสองด้าน (แก้ด้านหลังล่องหนเมื่อมองจากหน้า)</label>
+<label class="chk"><input type="checkbox" id="oinv"> กลับทิศการหมุนของชิ้นส่วน (ใช้ถ้าในเกมหมุนผิดทิศ)</label>
+<button id="fix">🔧 แก้ไขอัตโนมัติ</button>
+<ul id="fixlog" style="margin:0;padding-left:18px;font-size:.85rem;display:grid;gap:3px;list-style:none"></ul>
+<h2 style="margin-top:8px">เทียบภาพ</h2>
+<p class="h">ระบบเรนเดอร์โมเดลออกมาหลายมุม แล้วเทียบกับโมเดลต้นฉบับในไฟล์ หรือกับภาพที่คุณอัปโหลด แดง = มีในภาพอ้างอิงแต่ไม่มีในโมเดล · น้ำเงิน = ส่วนเกิน · เขียว = ตรงกัน</p>
+<button id="cs">🔍 เทียบกับโมเดลต้นฉบับ (อัตโนมัติ)</button>
+<label>ภาพอ้างอิง (เช่น ภาพจาก Blockbench หรือในเกม ครอปให้เห็นแต่ตัวโมเดล)<input type="file" id="rf" accept="image/*"></label>
+<label>ความไวตัดพื้นหลัง (ใช้เมื่อภาพไม่โปร่งใส)<input type="range" id="rt" min="15" max="140" value="45"></label>
+<button id="rc">🖼️ เทียบภาพ แล้วแก้ตามภาพ</button>
+<div id="cmpout" style="display:grid;gap:8px"></div>
+<h2 style="margin-top:8px">แก้โมเดลด้วยสคริปต์ (JavaScript)</h2>
+<p class="h">ตัวแปร <b>bb</b> = ข้อมูลไฟล์ bbmodel · <b>BB</b> = ตัวช่วย: BB.move("ชื่อ",x,y,z) · BB.rot("ชื่อ",rx,ry,rz) · BB.scale("ชื่อ",k) · BB.del("ชื่อ") · BB.find("ชื่อ") · ชื่อคือชื่อชิ้นหรือ group (พิมพ์เล็กใหญ่ไม่สนใจ ใช้ regex ได้) บรรทัดละคำสั่ง BB.xxx() รันได้เสมอ สคริปต์ซับซ้อน (วนลูป เงื่อนไข) อาจถูกบล็อกโดยหน้าเว็บ</p>
+<textarea id="js" rows="6" spellcheck="false" style="width:100%;font:12px/1.4 monospace;padding:9px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)">// ตัวอย่าง: ยกโบว์ขึ้น 0.5 หน่วย และลบผมแผ่นหลัง
+BB.move("group3",0,0.5,0);
+// BB.del("hair1");</textarea>
+<div class="r"><button id="jr">▶ รันสคริปต์</button><button id="jz">↩ ย้อนกลับไฟล์เดิม</button></div>
+<button id="jd">⬇ โหลดไฟล์ที่แก้แล้ว (.json เปลี่ยนเป็น .bbmodel เปิดใน Blockbench)</button>
+<ul id="jlog" style="margin:0;padding-left:18px;font-size:.85rem;list-style:none"></ul>
+</div>
+<div class="c" id="jt" hidden>
+<h2>⑥ ข้อต่อ (Joints)</h2>
+<p class="h">ข้อต่อ = group ในโมเดล แก้จุดหมุน มุมหมุน ผูกกับอวัยวะ ซ่อน หรือลบ ตัวอย่าง 3D อัปเดตทันที</p>
+<div id="jlist" style="display:grid;gap:8px"></div>
+<h2 style="margin-top:8px">เพิ่มข้อต่อใหม่</h2>
+<div class="r"><label>ชื่อ<input id="jn" value="joint1"></label><label>อยู่ใต้<select id="jp"></select></label></div>
+<div class="r"><label>จุดหมุน x,y,z<input id="jo" value="0,24,0"></label><label>มุมหมุน x,y,z<input id="jrr" value="0,0,0"></label></div>
+<div class="r"><label>ผูกกับอวัยวะ<select id="jat"></select></label><label>ใส่ชิ้น/group ที่ชื่อตรงกับ (regex)<input id="jm" placeholder="เช่น hair|โบว์"></label></div>
+<button id="ja">＋ เพิ่มข้อต่อ</button>
+<ul id="jtlog" style="margin:0;padding-left:18px;font-size:.85rem;list-style:none"></ul>
+</div>
+<p class="note">ในเกม: สร้างโลก เปิดทั้ง Behavior Pack และ Resource Pack → พิมพ์ <b>/give @s namespace:head</b> (หรือ chest / legs / feet) → สวมที่ช่องนั้น (Bedrock 1.20.50 ขึ้นไป)</p>
+<div class="c" id="adm" hidden>
+<h2>⚙ โซนแอดมิน</h2>
+<div id="admgate" style="display:grid;gap:8px"><label>ใส่รหัสแอดมิน<input id="admcode" type="password" autocomplete="off"></label><button id="admgo">เข้าสู่ระบบ</button><p class="h" id="admerr"></p></div>
+<div id="admbody" hidden style="display:grid;gap:10px"></div>
+</div>
+<p style="text-align:center;margin:0"><button id="admbtn" style="background:none;color:var(--mu);font-weight:400;font-size:.8rem;padding:6px">⚙ แอดมิน</button></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const HINT={full:"อัปโหลดสกินเต็มตัว 64×64 (หรือขยายเท่าตัว เช่น 512×512) ระบบสร้างเสื้อ แขน กางเกง รองเท้าเป็นรูปร่างตัวละครจริง ไม่รองรับสกินเก่า 64×32",skin:"อัปโหลดสกิน ระบบตัดเฉพาะส่วนหัวแล้ววางเป็นก้อนที่ช่องที่เลือก",all:"อัปโหลดรูปเดียว จะถูกแปะทั้ง 6 ด้านของก้อน",bb:"อัปโหลดไฟล์ Blockbench (.bbmodel) ที่ฝังเท็กซ์เจอร์ไว้แล้ว รองรับ cube, group ซ้อนกัน, mesh ที่เป็นกล่อง และหลายเท็กซ์เจอร์ (รวมเป็นแผ่นเดียวให้)"};
+let bbOrig="",FX={approx:false,clamp:false},bbImgs=[],bbSkip=0,disp="auto",note="",mode="full",R=1024,slot="head",img=null,bb=null,tex=null,iconImg=null,packImg=null;
+const SL={head:{s:"slot.armor.head",g:"helmet",d:"head",n:"Head"},chest:{s:"slot.armor.chest",g:"chestplate",d:"body",n:"Chest"},legs:{s:"slot.armor.legs",g:"leggings",d:"waist",n:"Legs"},feet:{s:"slot.armor.feet",g:"boots",d:"rightLeg",n:"Boots"}};
+const PV={head:[0,24,0],hat:[0,24,0],body:[0,24,0],waist:[0,12,0],rightArm:[-5,22,0],leftArm:[5,22,0],rightLeg:[-1.9,12,0],leftLeg:[1.9,12,0]};
+const PL={head:[["head",[-4,24,-4],[8,8,8]]],chest:[["body",[-4,14,-4],[8,8,8]]],legs:[["rightLeg",[-3.9,2,-2],[4,8,4]],["leftLeg",[-0.1,2,-2],[4,8,4]]],feet:[["rightLeg",[-3.9,0,-2],[4,3,4]],["leftLeg",[-0.1,0,-2],[4,3,4]]]};
+const H8=[8,8,8],slots=()=>$("allsl").checked&&mode==="full"?["head","chest","legs","feet"]:[slot];
+const shown=sl=>disp==="auto"||slots().length>1?sl:disp;
+
+function setUI(){
+  $("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;$("file").accept=mode==="bb"?".bbmodel,.json":"image/*";
+  $("hatw").hidden=mode==="all"||mode==="bb";$("slimw").hidden=$("allw").hidden=mode!=="full";
+  $("drw").hidden=mode==="full"||mode==="bb"||shown(slot)!=="head"||$("allsl").checked;
+  const a=$("allsl").checked&&mode==="full";
+  [...$("seg3").children].forEach(b=>{b.classList.toggle("on",!a&&b.dataset.s===slot);b.disabled=a});
+  [...$("seg4").children].forEach(b=>{b.classList.toggle("on",b.dataset.p===disp);b.disabled=a});
+  $("sh").textContent=mode==="bb"?"ตั้งชื่อ group ใน Blockbench เป็น head, body, rightArm, leftArm, rightLeg, leftLeg เพื่อให้ขยับตามอวัยวะ ส่วนที่ไม่ได้ตั้งชื่อจะติดกับ "+SL[slot].d:mode==="full"?"":"โหมดนี้สร้างเป็นก้อนกล่องที่ตำแหน่งนั้น ถ้าอยากได้รูปทรงเกราะจริงใช้ 'สกินเต็มตัว' หรือ .bbmodel";
+  if(img)build();
+}
+$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b));$("file").value="";img=bb=tex=null;$("dl").disabled=true;$("msg").textContent="อัปโหลดไฟล์ในขั้นตอน ① เพื่อเริ่ม";setUI()};
+$("seg2").onclick=e=>{const b=e.target.closest("button");if(!b)return;R=+b.dataset.r;[...$("seg2").children].forEach(x=>x.classList.toggle("on",x===b));if(img)build()};
+$("seg3").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;slot=b.dataset.s;setUI()};
+["hat","slim","allsl"].forEach(i=>$(i).onchange=setUI);
+$("seg4").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;disp=b.dataset.p;setUI()};
+$("dr").oninput=()=>{$("drv").textContent=$("dr").value;if(img)build()};
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("อ่านรูปไม่ได้"));i.src=src});
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    if(mode==="bb"){bb=JSON.parse(await f.text());bbOrig=JSON.stringify(bb);const t=bb.textures&&bb.textures[0];
+      if(!t||!t.source)throw new Error("ไม่พบเท็กซ์เจอร์ฝังใน bbmodel (ใน Blockbench ให้ Save เท็กซ์เจอร์แบบ embedded)");bbImgs=await Promise.all((bb.textures||[]).map(x=>x&&x.source?load(x.source).catch(()=>null):null));img=bbImgs[0]||null;if(!img)throw new Error("อ่านเท็กซ์เจอร์ไม่ได้")}
+    else img=await load(URL.createObjectURL(f));
+    build();
+  }catch(er){$("msg").textContent="ผิดพลาด: "+er.message;$("dl").disabled=true}
+};
+const res=()=>{const r=bb&&bb.resolution||{};return[r.width||64,r.height||64]};
+
+/* ---------- geometry ---------- */
+function pf(u,v,sx,sy,sz,ch,k){const t=sy-ch,f=(a,b,w,h,fl)=>({uv:[a*k,(fl?b+h:b)*k],uv_size:[w*k,(fl?-h:h)*k]});
+  return{up:f(u+sz,v,sx,sz),down:f(u+sz+sx,v,sx,sz,1),east:f(u,v+sz+t,sz,ch),north:f(u+sz,v+sz+t,sx,ch),west:f(u+sz+sx,v+sz+t,sz,ch),south:f(u+2*sz+sx,v+sz+t,sx,ch)}}
+function partsFor(sl){sl=shown(sl);
+  const out=[],outer=$("hat").checked&&(mode==="skin"||mode==="full");
+  const add=(b,o,s,u,v,uvs,ch,i,ou)=>{if(ou&&!outer)return;out.push([b,o,s,u,v,uvs,ch||uvs[1],i||0])};
+  if(mode!=="full"){
+    for(const[b,o,s]of PL[sl]){add(b,o,s,0,0,H8);add(b,o,s,32,0,H8,0,.5,1)}
+    const L=+$("dr").value;if(sl==="head"&&L>0)out.push(["head",[-4.5,24-L,4.5],[9,L,1],"D"]);
+  }else if(sl==="head"){add("head",[-4,24,-4],H8,0,0,H8);add("head",[-4,24,-4],H8,32,0,H8,0,.5,1)}
+  else if(sl==="chest"){const a=$("slim").checked?3:4,A=[a,12,4];
+    add("body",[-4,12,-2],[8,12,4],16,16,[8,12,4]);add("body",[-4,12,-2],[8,12,4],16,32,[8,12,4],0,.25,1);
+    add("rightArm",[-4-a,12,-2],A,40,16,A);add("rightArm",[-4-a,12,-2],A,40,32,A,0,.25,1);
+    add("leftArm",[4,12,-2],A,32,48,A);add("leftArm",[4,12,-2],A,48,48,A,0,.25,1)}
+  else{const h=sl==="legs"?12:4,s=[4,h,4],U=[4,12,4];
+    add("rightLeg",[-3.9,0,-2],s,0,16,U,h);add("rightLeg",[-3.9,0,-2],s,0,32,U,h,.25,1);
+    add("leftLeg",[-0.1,0,-2],s,16,48,U,h);add("leftLeg",[-0.1,0,-2],s,0,48,U,h,.25,1)}
+  return out}
+function mkBones(cubes){const m={};cubes.forEach(c=>{const b=c._b;delete c._b;(m[b]=m[b]||[]).push(c)});return Object.keys(m).map(n=>({name:n,pivot:PV[n],cubes:m[n]}))}
+function mkGeo(id,parts){const k=R/64,cubes=parts.map(([b,o,s,u,v,uvs,ch,i])=>{
+  const c={_b:b,origin:o,size:s};if(i)c.inflate=i;
+  if(u==="D"){const f={uv:[24*k,8*k],uv_size:[8*k,8*k]},t={uv:[24*k,8*k],uv_size:[8*k,k]};c.uv={north:f,south:f,east:f,west:f,up:t,down:t}}
+  else c.uv=pf(u,v,uvs[0],uvs[1],uvs[2],ch,k);return c});
+  return{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:id,texture_width:R,texture_height:R,visible_bounds_width:4,visible_bounds_height:4,visible_bounds_offset:[0,1,0]},bones:mkBones(cubes)}]}}
+function boneMap(){const gm={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g.name});const out={};
+  const walk=(n,cur)=>{if(typeof n==="string"){out[n]=cur;return}const nm=gm[n.uuid]||n.name;
+    const k=nm&&Object.keys(PV).find(p=>p.toLowerCase()===String(nm).toLowerCase().replace(/[\s_-]/g,""));(n.children||[]).forEach(c=>walk(c,k||cur))};
+  (bb.outliner||[]).forEach(n=>walk(n,null));return out}
+function bbGeo(id,sl){sl=shown(sl);
+  const els=(bb.elements||[]).filter(e=>e.from&&e.to&&(!e.type||e.type==="cube"));
+  if(!els.length)throw new Error("ไม่พบ cube ใน bbmodel");
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  els.forEach(e=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],e.from[i],e.to[i]);mx[i]=Math.max(mx[i],e.from[i],e.to[i])}});
+  const d=(sl!=="head"||(bb.meta&&bb.meta.model_format==='bedrock'))?[0,0,0]:[-(mn[0]+mx[0])/2,24-mn[1],-(mn[2]+mx[2])/2],[W,H]=res(),MAP={north:"north",south:"south",east:"west",west:"east",up:"up",down:"down"},bm=boneMap();
+  const cubes=els.map(e=>{
+    const f=e.from.map((v,i)=>v+d[i]),t=e.to.map((v,i)=>v+d[i]),c={origin:[-t[0],f[1],f[2]],size:t.map((v,i)=>v-f[i])};
+    if(e.inflate)c.inflate=e.inflate;
+    const r=e.rotation;
+    if(r&&(r[0]||r[1]||r[2])){const o=(e.origin||[0,0,0]).map((v,i)=>v+d[i]);c.pivot=[-o[0],o[1],o[2]];c.rotation=[-r[0],-r[1],r[2]]}
+    if(bb.meta&&bb.meta.box_uv){c.uv=e.uv_offset||[0,0];if(e.mirror_uv)c.mirror=true}
+    else{const u={};for(const k in e.faces||{}){const fc=e.faces[k];if(!fc||fc.texture==null||fc.texture===false||!fc.uv)continue;u[MAP[k]]={uv:[fc.uv[0],fc.uv[1]],uv_size:[fc.uv[2]-fc.uv[0],fc.uv[3]-fc.uv[1]]}}c.uv=u}
+    c._b=bm[e.uuid]||SL[sl].d;return c});
+  return{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:id,texture_width:W,texture_height:H,visible_bounds_width:4,visible_bounds_height:4,visible_bounds_offset:[0,1,0]},bones:mkBones(cubes)}]}}
+const RU={north:[[-1,0,0],[0,1,0]],south:[[1,0,0],[0,1,0]],east:[[0,0,-1],[0,1,0]],west:[[0,0,1],[0,1,0]],up:[[1,0,0],[0,0,-1]],down:[[1,0,0],[0,0,1]]};
+function meshBox(e){const ap=FX.approx;
+  const V=Object.values(e.vertices||{});if(!V.length||(V.length!==8&&!ap))return null;
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],ep=1e-3;V.forEach(p=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],p[i]);mx[i]=Math.max(mx[i],p[i])}});
+  if(!ap&&V.some(p=>p.some((v,i)=>Math.abs(v-mn[i])>ep&&Math.abs(v-mx[i])>ep)))return null;
+  const o=e.origin||[0,0,0],ct=mn.map((v,i)=>(v+mx[i])/2),faces={};
+  for(const f of Object.values(e.faces||{})){
+    const ps=f.vertices.map(id=>e.vertices[id]);if(ps.length<3||(ps.length!==4&&!ap))return null;
+    const m=[0,1,2].map(i=>ps.reduce((s,p)=>s+p[i],0)/ps.length-ct[i]);let a=0;for(let i=1;i<3;i++)if(Math.abs(m[i])>Math.abs(m[a]))a=i;
+    const nm=[["west","east"],["down","up"],["north","south"]][a][m[a]>0?1:0],[R_,U_]=RU[nm];
+    const sc=p=>U_[0]*p[0]+U_[1]*p[1]+U_[2]*p[2]-R_[0]*p[0]-R_[1]*p[1]-R_[2]*p[2];
+    let tl=0,br=0;f.vertices.forEach((id,i)=>{const s=sc(e.vertices[id]);if(s>sc(e.vertices[f.vertices[tl]]))tl=i;if(s<sc(e.vertices[f.vertices[br]]))br=i});
+    const A=f.uv[f.vertices[tl]],B=f.uv[f.vertices[br]];if(!A||!B)return null;
+    let U1=A[0],V1=A[1],U2=B[0],V2=B[1];if(OPT.mflip&1)[U1,U2]=[U2,U1];if(OPT.mflip&2)[V1,V2]=[V2,V1];faces[nm]={uv:[U1,V1,U2,V2],texture:f.texture}}
+  return{type:"cube",name:e.name,uuid:e.uuid,from:o.map((v,i)=>v+mn[i]),to:o.map((v,i)=>v+mx[i]),origin:o,rotation:e.rotation,faces,_pf:true}}
+function bbEls(){const out=[];let sk=0;
+  for(const e of bb.elements||[]){if(e.export===false)continue;if(e.from&&e.to&&(!e.type||e.type==="cube")){const F=dsFaces(e);out.push(F===e.faces?e:{...e,faces:F,_pf:true});continue}
+    const c=e.type==="mesh"?meshBox(e):null;if(c)out.push(c);else sk++}
+  bbSkip=sk;return out}
+function atlas(){const[W,H]=res(),u=new Set();(bb.elements||[]).forEach(e=>Object.values(e.faces||{}).forEach(f=>{if(f&&typeof f.texture==="number")u.add(f.texture)}));
+  let ids=[...u].filter(i=>bbImgs[i]).sort((a,b)=>a-b);if(!ids.length)ids=[0];
+  const cols=Math.min(3,ids.length),rows=Math.ceil(ids.length/cols),off={};ids.forEach((id,j)=>off[id]=[(j%cols)*W,Math.floor(j/cols)*H]);
+  return{ids,off,w:cols*W,h:rows*H,W0:W,H0:H}}
+function bbGeo2(id,sl){
+  sl=shown(sl);
+  const els=bbEls(),A=atlas();
+  if(!els.length)throw new Error("ไม่พบ cube ใน bbmodel");
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  els.forEach(e=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],e.from[i],e.to[i]);mx[i]=Math.max(mx[i],e.from[i],e.to[i])}});
+  const std=els.some(e=>e.from.join()==="-4,24,-4"&&e.to.join()==="4,32,4");
+  const d=(sl!=="head"||std||(bb.meta&&bb.meta.model_format==='bedrock'))?[0,0,0]:[-(mn[0]+mx[0])/2,24-mn[1],-(mn[2]+mx[2])/2],MAP={north:"north",south:"south",east:"west",west:"east",up:"up",down:"down"},W=A.w,H=A.h;
+  const gm={},B={},used={},cb={},def=SL[sl].d;
+  (bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});
+  const AL={larm:"leftArm",rarm:"rightArm",lleg:"leftLeg",rleg:"rightLeg",armleft:"leftArm",armright:"rightArm",legleft:"leftLeg",legright:"rightLeg",torso:"body",chest:"body",hips:"waist",pelvis:"waist",helmet:"head"};
+  const canon=n=>{const k=String(n).toLowerCase().replace(/[\s_.\-]/g,"");return Object.keys(PV).find(p=>p.toLowerCase()===k)||AL[k]};
+  const ro=r=>r&&(r[0]||r[1]||r[2])?[-r[0],-r[1],r[2]]:null;
+  const walk=(n,par)=>{
+    if(typeof n==="string"){cb[n]=par;return}
+    const g=Object.assign({},gm[n.uuid]||{},n),cn=canon(g.name||"");let name;
+    if(cn&&!used[cn]){used[cn]=1;name=cn;par=null;B[name]={name,pivot:PV[cn]}}
+    else{const base=String(g.name||"bone").replace(/[^\w]/g,"_")||"bone";name=base;for(let i=2;B[name]||canon(name);i++)name=base+"_"+i;
+      const o=(g.origin||[0,0,0]).map((v,i)=>v+d[i]),r=ro(g.rotation);B[name]={name,pivot:[-o[0],o[1],o[2]]};if(r)B[name].rotation=r}
+    if(par)B[name].parent=par;
+    (g.children||[]).forEach(c=>walk(c,name));
+  };
+  (bb.outliner||[]).forEach(n=>walk(n,null));
+  const need=n=>{if(!B[n])B[n]={name:n,pivot:PV[n]||[0,24,0]}};
+  const cubes=els.map(e=>{
+    const f=e.from.map((v,i)=>v+d[i]),t=e.to.map((v,i)=>v+d[i]),c={origin:[-t[0],f[1],f[2]],size:t.map((v,i)=>v-f[i])};
+    if(e.inflate)c.inflate=e.inflate;
+    const r=ro(e.rotation);
+    if(r){const o=(e.origin||[0,0,0]).map((v,i)=>v+d[i]);c.pivot=[-o[0],o[1],o[2]];c.rotation=r}
+    const bx=e._pf?false:(e.box_uv!==undefined?e.box_uv:!!(bb.meta&&bb.meta.box_uv)),tx=(Object.values(e.faces||{})[0]||{}).texture||0,of=A.off[tx]||[0,0];
+    if(bx){const o2=e.uv_offset||[0,0];c.uv=[o2[0]+of[0],o2[1]+of[1]];if(e.mirror_uv)c.mirror=true}
+    else{const u={};for(const k in e.faces||{}){const fc=e.faces[k];if(!fc||fc.texture==null||fc.texture===false||!fc.uv)continue;const o3=A.off[fc.texture]||[0,0],T=(bb.textures||[])[fc.texture]||{},sx=A.W0/(T.uv_width||A.W0),sy=A.H0/(T.uv_height||A.H0),q=fc.uv.map((v,i)=>{let a=v*(i%2?sy:sx);if(FX.clamp)a=Math.max(0,Math.min(i%2?A.H0:A.W0,a));return a});u[MAP[k]]={uv:[q[0]+o3[0],q[1]+o3[1]],uv_size:[q[2]-q[0],q[3]-q[1]]}}c.uv=u}
+    c._b=cb[e.uuid]||def;need(c._b);return c});
+  Object.values(B).forEach(b=>{if(!b.parent&&!canon(b.name)){need(def);b.parent=def}});
+  const out={};Object.values(B).forEach(b=>out[b.name]={...b,cubes:[]});
+  cubes.forEach(c=>{const n=c._b;delete c._b;out[n].cubes.push(c)});
+  let bones=Object.values(out);for(let it=0;it<40;it++){const ch={};bones.forEach(b=>{if(b.parent)ch[b.parent]=1});bones=bones.filter(b=>b.cubes.length||ch[b.name])}
+  bones.forEach(b=>{if(!b.cubes.length)delete b.cubes});
+  return{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:id,texture_width:W,texture_height:H,visible_bounds_width:6,visible_bounds_height:6,visible_bounds_offset:[0,1,0]},bones}]}}
+const OPT={bake:true,inv:false,ord:"ZYX",mflip:0,ds:true};
+const mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+const eR=r=>eRo(r,OPT.ord);
+const apv=(R,v)=>R.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const toE=R=>{const b=Math.asin(Math.max(-1,Math.min(1,-R[2][0]))),D=180/Math.PI;return Math.abs(R[2][0])<.99999?[Math.atan2(R[2][1],R[2][2])*D,b*D,Math.atan2(R[1][0],R[0][0])*D]:[Math.atan2(-R[1][2],R[1][1])*D,b*D,0]};
+function bbGeo3(id,sl){
+  sl=shown(sl);
+  const els=bbEls(),A=atlas();
+  if(!els.length)throw new Error("ไม่พบ cube ใน bbmodel");
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  els.forEach(e=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],e.from[i],e.to[i]);mx[i]=Math.max(mx[i],e.from[i],e.to[i])}});
+  const std=els.some(e=>e.from.join()==="-4,24,-4"&&e.to.join()==="4,32,4");
+  const d=(sl!=="head"||std||(bb.meta&&bb.meta.model_format==='bedrock'))?[0,0,0]:[-(mn[0]+mx[0])/2,24-mn[1],-(mn[2]+mx[2])/2];
+  const pp=R/Math.max(...res()),W=tex?tex.width/pp:A.w,H=tex?tex.height/pp:A.h,MAP={north:"north",south:"south",east:"west",west:"east",up:"up",down:"down"};
+  const gm={},B={},used={},cb={},cc={},def=SL[sl].d;
+  (bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});
+  const canon=n=>{const k=String(n).toLowerCase().replace(/[\s_.\-]/g,"");return Object.keys(PV).find(p=>p.toLowerCase()===k)||AL3[k]};
+  const ro=r=>OPT.inv?[r[0],r[1],-r[2]]:[-r[0],-r[1],r[2]];
+  const nz=r=>r&&(r[0]||r[1]||r[2])?r:null;
+  const walk=(n,par,ch)=>{
+    if(typeof n==="string"){cb[n]=par;cc[n]=ch;return}
+    const g=Object.assign({},gm[n.uuid]||{},n),at=g._attach&&PV[g._attach]?g._attach:null,cn=at?null:canon(g.name||""),o=(g.origin||[0,0,0]).map((v,i)=>v+d[i]),rot=nz(g.rotation);
+    if(cn&&!used[cn]){used[cn]=1;B[cn]={name:cn,pivot:PV[cn]};(g.children||[]).forEach(c=>walk(c,cn,[]));return}
+    if(OPT.bake){(g.children||[]).forEach(c=>walk(c,at||par,rot?ch.concat([[o,rot]]):ch));return}
+    const base=String(g.name||"bone").replace(/[^\w]/g,"_")||"bone";let name=base;for(let i=2;B[name]||canon(name);i++)name=base+"_"+i;
+    B[name]={name,pivot:[-o[0],o[1],o[2]]};if(rot)B[name].rotation=ro(rot);if(at||par)B[name].parent=at||par;if(at&&!B[at])B[at]={name:at,pivot:PV[at]};
+    (g.children||[]).forEach(c=>walk(c,name,[]));
+  };
+  (bb.outliner||[]).forEach(n=>walk(n,null,[]));
+  const need=n=>{if(!B[n])B[n]={name:n,pivot:PV[n]||[0,24,0]}};
+  const cubes=els.map(e=>{
+    let f=e.from.map((v,i)=>v+d[i]),t=e.to.map((v,i)=>v+d[i]);
+    const own=nz(e.rotation),q=(e.origin||[0,0,0]).map((v,i)=>v+d[i]),ch=OPT.bake?(cc[e.uuid]||[]):[];let rot=own,piv=own?q:null;
+    if(ch.length){let Rm=[[1,0,0],[0,1,0],[0,0,1]],tt=[0,0,0];
+      const comp=(Ri,p)=>{const ti=apv(Ri,p).map((v,i)=>p[i]-v);tt=apv(Rm,ti).map((v,i)=>v+tt[i]);Rm=mm(Rm,Ri)};
+      ch.forEach(([p,r])=>comp(eR(r),p));if(own)comp(eR(own),q);
+      const qq=own?q:f.map((v,i)=>(v+t[i])/2),q2=apv(Rm,qq).map((v,i)=>v+tt[i]),sh=q2.map((v,i)=>v-qq[i]);
+      f=f.map((v,i)=>v+sh[i]);t=t.map((v,i)=>v+sh[i]);rot=toE(Rm);piv=q2}else if(own&&OPT.ord!=="ZYX")rot=toE(eR(own));
+    const c={origin:[-t[0],f[1],f[2]],size:t.map((v,i)=>v-f[i])};
+    if(e.inflate)c.inflate=e.inflate;
+    if(rot&&piv){c.pivot=[-piv[0],piv[1],piv[2]];c.rotation=ro(rot)}
+    const bx=e._pf?false:(e.box_uv!==undefined?e.box_uv:!!(bb.meta&&bb.meta.box_uv)),tx=(Object.values(e.faces||{})[0]||{}).texture||0,of=A.off[tx]||[0,0];
+    if(bx){const o2=e.uv_offset||[0,0];c.uv=[o2[0]+of[0],o2[1]+of[1]];if(e.mirror_uv)c.mirror=true}
+    else{const u={};for(const k in e.faces||{}){const fc=e.faces[k];if(!fc||fc.texture==null||fc.texture===false||!fc.uv)continue;const o3=A.off[fc.texture]||[0,0],T=(bb.textures||[])[fc.texture]||{},sx=A.W0/(T.uv_width||A.W0),sy=A.H0/(T.uv_height||A.H0),qv=fc.uv.map((v,i)=>{let a=v*(i%2?sy:sx);if(FX.clamp)a=Math.max(0,Math.min(i%2?A.H0:A.W0,a));return a});u[MAP[k]]={uv:[qv[0]+o3[0],qv[1]+o3[1]],uv_size:[qv[2]-qv[0],qv[3]-qv[1]]}}c.uv=u}
+    c._b=cb[e.uuid]||def;need(c._b);return c});
+  Object.values(B).forEach(b=>{if(!b.parent&&!canon(b.name)){need(def);b.parent=def}});
+  const out={};Object.values(B).forEach(b=>out[b.name]={...b,cubes:[]});
+  cubes.forEach(c=>{const n=c._b;delete c._b;out[n].cubes.push(c)});
+  let bones=Object.values(out);for(let it=0;it<40;it++){const ch={};bones.forEach(b=>{if(b.parent)ch[b.parent]=1});bones=bones.filter(b=>b.cubes.length||ch[b.name])}
+  bones.forEach(b=>{if(!b.cubes.length)delete b.cubes});
+  return{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:id,texture_width:W,texture_height:H,visible_bounds_width:6,visible_bounds_height:6,visible_bounds_offset:[0,1,0]},bones}]}}
+const AL3={larm:"leftArm",rarm:"rightArm",lleg:"leftLeg",rleg:"rightLeg",armleft:"leftArm",armright:"rightArm",legleft:"leftLeg",legright:"rightLeg",torso:"body",chest:"body",hips:"waist",pelvis:"waist",helmet:"head"};
+const geoFor=(id,sl)=>mode==="bb"?bbGeo3(id,sl):mkGeo(id,partsFor(sl));
+
+/* ---------- texture + preview ---------- */
+function build(){
+  $("autop").hidden=!img||mode==="bb"||mode==="all";
+  if(!img)return;
+  const S=R,u=S/64,c=document.createElement("canvas");
+  if(mode==="bb"){const A=atlas(),[W,H]=res(),pp=S/Math.max(W,H);const P2=n=>2**Math.ceil(Math.log2(n));c.width=P2(Math.round(A.w*pp));c.height=P2(Math.round(A.h*pp));const g=c.getContext("2d");g.imageSmoothingEnabled=false;A.ids.forEach(i=>{const o=A.off[i];g.drawImage(bbImgs[i]||img,o[0]*pp,o[1]*pp,W*pp,H*pp)})}
+  else{c.width=c.height=S;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+    if(mode==="full")g.drawImage(img,0,0,S,S);
+    else if(mode==="skin"){g.drawImage(img,0,0,S,S*img.height/img.width)}
+    else for(const[x,y]of[[8,0],[16,0],[0,8],[8,8],[16,8],[24,8]])g.drawImage(img,x*u,y*u,8*u,8*u)}
+  tex=c;let warn="";if(mode==="bb"){bbEls();if(bbSkip)warn="มี mesh รูปทรงอิสระ "+bbSkip+" ชิ้นที่แปลงไม่ได้ จึงข้ามไป"}
+  if(mode==="full"){const rc={head:[[0,0,32,16]],chest:[[16,16,24,16],[40,16,16,16],[32,48,16,16]],legs:[[0,16,16,16],[16,48,16,16]]};rc.feet=rc.legs;const g2=c.getContext("2d");
+    const miss=slots().map(shown).filter(sl=>{let n=0,t=0;for(const[x,y,w,h]of rc[sl]){const d=g2.getImageData(x*u,y*u,w*u,h*u).data;for(let i=3;i<d.length;i+=4){t++;if(d[i]>20)n++}}return n/t<.03});
+    const hp=(()=>{let n=0,t=0;for(const[x,y,w,h]of rc.head){const d=g2.getImageData(x*u,y*u,w*u,h*u).data;for(let i=3;i<d.length;i+=4){t++;if(d[i]>20)n++}}return n/t>=.03})();
+    if(miss.length&&hp){note="สกินนี้มีลายแค่ส่วนหัว เลยสลับเป็นโหมด 'หัวจากสกิน' ให้อัตโนมัติ (วางเป็นก้อนที่ช่องที่เลือก)";mode="skin";[...$("seg").children].forEach(x=>x.classList.toggle("on",x.dataset.m==="skin"));setUI();return}
+    if(miss.length)warn="สกินนี้ไม่มีลายในส่วน "+miss.map(s=>SL[s].n).join(", ")+" (โปร่งใสทั้งส่วน) เลยมองไม่เห็น ใช้สกินที่มีลายทั้งตัว หรือใช้โหมด 'หัวจากสกิน'"}
+  const cvs=$("cv"),sc=384/Math.max(c.width,c.height);cvs.width=Math.round(c.width*sc);cvs.height=Math.round(c.height*sc);
+  const p=cvs.getContext("2d");p.imageSmoothingEnabled=false;p.drawImage(c,0,0,cvs.width,cvs.height);
+  if(mode==="bb"){const A=atlas(),[W,H]=res(),pp=R/Math.max(W,H);if(A.ids.length>1){p.strokeStyle="#f55a";p.fillStyle="#f55";p.font="14px sans-serif";A.ids.forEach(i=>{const o=A.off[i],x=o[0]*pp*sc,y=o[1]*pp*sc;p.strokeRect(x+.5,y+.5,W*pp*sc-1,H*pp*sc-1);p.fillText("#"+(i+1),x+4,y+16)})}}
+  try{const sl=slots(),g=mode==="bb"?bbGeo3("g",slot):mkGeo("g",[].concat(...(sl.length>1?["head","chest","legs"]:sl).map(partsFor)));c.toBlob(bl=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(bl);try{renderGeo(g,blobUrl)}catch(er){$("msg").textContent="แสดงตัวอย่างไม่ได้: "+er.message}})}catch(er){$("msg").textContent="ผิดพลาด: "+er.message;return}
+  drawIcons();$("dl").disabled=false;$("msg").textContent=(note?"ℹ️ "+note+" · ":"")+(warn?"⚠️ "+warn+" · ":"")+`พร้อมสร้าง · เท็กซ์เจอร์ ${c.width}×${c.height}px`;note="";if(mode==="bb"){$("chk").hidden=false;$("jt").hidden=false;inspect();renderJoints()}
+}
+let blobUrl=null,rx=-12,ry=-25;const spin=()=>$("cube").style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+function boxUV(c){if(!Array.isArray(c.uv))return c.uv;const[u,v]=c.uv,[x,y,z]=c.size;
+  return{up:{uv:[u+z,v],uv_size:[x,z]},down:{uv:[u+z+x,v+z],uv_size:[x,-z]},east:{uv:[u,v+z],uv_size:[z,y]},north:{uv:[u+z,v+z],uv_size:[x,y]},west:{uv:[u+z+x,v+z],uv_size:[z,y]},south:{uv:[u+2*z+x,v+z],uv_size:[x,y]}}}
+function renderGeo(g,url){
+  const d=g["minecraft:geometry"][0],TW=d.description.texture_width,TH=d.description.texture_height,cu=$("cube"),cs=[];cu.innerHTML="";
+  d.bones.forEach(b=>b.cubes&&b.cubes.forEach(c=>{c._bn=b;cs.push(c)}));
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  cs.forEach(c=>{const n=c.inflate||0;for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],c.origin[i]-n);mx[i]=Math.max(mx[i],c.origin[i]+c.size[i]+n)}});
+  const k=Math.min(12,150/Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])),C=mn.map((v,i)=>(v+mx[i])/2);
+  const BM={};d.bones.forEach(b=>BM[b.name]=b);
+  const rotCss=(P,r)=>{const x=(P[0]-C[0])*k,y=-(P[1]-C[1])*k,z=-(P[2]-C[2])*k;return `translate3d(${x}px,${y}px,${z}px) rotateZ(${r[2]}deg) rotateY(${-r[1]}deg) rotateX(${-r[0]}deg) translate3d(${-x}px,${-y}px,${-z}px)`};
+  const chainOf=b=>{const a=[];for(let x=b,i=0;x&&i<30;x=BM[x.parent],i++)if(x.rotation&&(x.rotation[0]||x.rotation[1]||x.rotation[2]))a.unshift(rotCss(x.pivot||[0,0,0],x.rotation));return a.join(" ")};
+  for(const c of cs){
+    const n=c.inflate||0,o=c.origin.map(v=>v-n),s=c.size.map(v=>v+2*n),q=boxUV(c);const ch=chainOf(c._bn)+(c.rotation?" "+rotCss(c.pivot||[0,0,0],c.rotation):"");
+    const ce=[o[0]+s[0]/2-C[0],-(o[1]+s[1]/2-C[1]),-(o[2]+s[2]/2-C[2])].map(v=>v*k);
+    const D={north:[s[0],s[1],"",s[2]],south:[s[0],s[1],"rotateY(180deg)",s[2]],east:[s[2],s[1],"rotateY(-90deg)",s[0]],west:[s[2],s[1],"rotateY(90deg)",s[0]],up:[s[0],s[2],"rotateX(90deg)",s[1]],down:[s[0],s[2],"rotateX(-90deg)",s[1]]};
+    for(const f in D){const e=q&&q[f];if(!e)continue;const[w,h,r,z]=D[f];
+      let[a,b]=e.uv,[uw,uh]=e.uv_size;const fl=uh<0,fx=uw<0;if(fl){b+=uh;uh=-uh}if(fx){a+=uw;uw=-uw}
+      const dv=document.createElement("div");dv.className="f";
+      dv.style.cssText=`left:${-w*k/2}px;top:${-h*k/2}px;width:${w*k}px;height:${h*k}px;background-image:url(${url});background-size:${TW/uw*100}% ${TH/uh*100}%;background-position:${TW>uw?a/(TW-uw)*100:0}% ${TH>uh?b/(TH-uh)*100:0}%;transform:${ch} translate3d(${ce[0]}px,${ce[1]}px,${ce[2]}px) ${r} translateZ(${z*k/2}px)${fl?" scaleY(-1)":""}${fx?" scaleX(-1)":""}`;
+      cu.appendChild(dv)}}
+  spin();
+}
+$("vw").onclick=e=>{const b=e.target.closest("button");if(!b)return;ry=+b.dataset.a;rx=-8;spin()};
+{let dn=null;const s=$("scw");
+ s.onpointerdown=e=>{dn=[e.clientX,e.clientY];s.setPointerCapture(e.pointerId)};
+ s.onpointermove=e=>{if(!dn)return;ry+=(e.clientX-dn[0])*.8;rx=Math.max(-80,Math.min(80,rx-(e.clientY-dn[1])*.6));dn=[e.clientX,e.clientY];spin()};
+ s.onpointerup=()=>dn=null}
+
+/* ---------- bbmodel check ---------- */
+function inspect(){
+  const E=bb.elements||[],T=bb.textures||[],[W,H]=res(),rep=[],A=atlas();let fixable=false;
+  const els=bbEls(),nm=E.filter(e=>e.type==="mesh").length,ne=E.filter(e=>e.export===false).length;
+  const nb=E.filter(e=>e.type==="mesh"&&e.export!==false).filter(e=>{const s=FX.approx;FX.approx=false;const r=meshBox(e);FX.approx=s;return !r}).length;
+  rep.push([1,`ชิ้นส่วนในไฟล์ ${E.length} (cube ${E.length-nm}, mesh ${nm}) → แปลงได้ ${els.length}${ne?` · ข้ามที่ปิด export ${ne}`:""}`]);
+  if(nb){if(FX.approx){if(nb-bbSkip>0)rep.push([1,`ประมาณ mesh ที่ไม่ใช่กล่อง ${nb-bbSkip} ชิ้นเป็นกล่องแล้ว`]);if(bbSkip)rep.push([0,`mesh ${bbSkip} ชิ้นข้อมูลไม่สมบูรณ์ จึงข้ามไป (แก้ใน Blockbench)`])}else{rep.push([0,`mesh ${nb} ชิ้นไม่ใช่กล่อง แปลงไม่ได้ (แก้อัตโนมัติ: ประมาณเป็นกล่อง)`]);fixable=true}}
+  let miss=0,oob=0;
+  E.forEach(e=>Object.values(e.faces||{}).forEach(f=>{if(!f||typeof f.texture!=="number"||!f.uv)return;if(!bbImgs[f.texture])miss++;const t=T[f.texture]||{},uw=t.uv_width||W,uh=t.uv_height||H;if((Array.isArray(f.uv)?f.uv:Object.values(f.uv).flat()).some((v,i)=>v<-.01||v>(i%2?uh:uw)+.01))oob++}));
+  if(miss)rep.push([0,`${miss} หน้าอ้างเท็กซ์เจอร์ที่ไม่มีรูป (ใช้รูปแรกแทน)`]);
+  if(oob){if(FX.clamp)rep.push([1,`UV ${oob} หน้าเกินขอบรูป ตัดให้อยู่ในรูปแล้ว`]);else{rep.push([0,`UV ${oob} หน้าเกินขอบรูป (แก้อัตโนมัติ: ตัดให้อยู่ในรูป)`]);fixable=true}}
+  const df=T.filter(t=>t.uv_width&&(t.uv_width!==W||t.uv_height!==H)).length;
+  if(df)rep.push([1,`เท็กซ์เจอร์ ${df} รูปมีขนาด UV ต่างจากรูปหลัก ปรับสเกลให้แล้ว`]);
+  rep.push([1,`ใช้เท็กซ์เจอร์ ${A.ids.length}/${T.length} รูป รวมเป็นแผ่นเดียว ${tex.width}×${tex.height}px`]);
+  if(Math.max(tex.width,tex.height)>2048){rep.push([0,"แผ่นเท็กซ์เจอร์ใหญ่เกินไปสำหรับมือถือ (แก้อัตโนมัติ: ใช้ 512)"]);fixable=true}
+  if(!fixable&&rep.every(r=>r[0]))rep.push([1,"ตรวจแล้ว ไม่มีอะไรต้องแก้"]);
+  $("rep").innerHTML=rep.map(([ok,t])=>`<li>${ok?"✅":"❌"} ${t}</li>`).join("");
+  $("fix").disabled=false;$("fix").textContent="🔧 แก้ไขอัตโนมัติ";
+  const g=$("gal");g.innerHTML="";
+  T.forEach((t,i)=>{if(!t||!t.source)return;const f=document.createElement("figure"),im=new Image(),cap=document.createElement("span"),bt=document.createElement("button");
+    im.src=t.source;cap.textContent=`#${i+1} ${t.name||"texture"}`;cap.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";bt.textContent="⬇ PNG";
+    bt.onclick=async()=>{try{const d=await claude.use("downloads");if(!d){$("msg").textContent="ดาวน์โหลดไม่ได้ในหน้านี้";return}
+      const u8=Uint8Array.from(atob(t.source.split(",")[1]),c=>c.charCodeAt(0));await d.save({filename:(String(t.name||"texture"+(i+1)).replace(/\.[^.]*$/,"").replace(/[\\/:*?"<>|]/g,"_")||"texture")+".png",data:u8})}catch(er){$("msg").textContent="ผิดพลาด: "+(er&&er.message||er)}};
+    f.append(im,cap,bt);g.appendChild(f)});
+}
+$("fix").onclick=()=>runFix();
+["obake","oinv","ods"].forEach(i=>$(i).onchange=()=>{OPT.bake=$("obake").checked;OPT.inv=$("oinv").checked;OPT.ds=$("ods").checked;if(img)build()});
+
+/* ---------- software renderer + image compare ---------- */
+const DG=Math.PI/180;
+const Rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[[1,0,0],[0,c,-s],[0,s,c]]},Ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[[c,0,s],[0,1,0],[-s,0,c]]},Rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[[c,-s,0],[s,c,0],[0,0,1]]};
+const eRo=(r,ord)=>{const[a,b,c]=r.map(v=>v*DG);return ord==="XYZ"?mm(Rx(a),mm(Ry(b),Rz(c))):mm(Rz(c),mm(Ry(b),Rx(a)))};
+const RG={north:[[1,0,0],[0,1,0]],south:[[-1,0,0],[0,1,0]],east:[[0,0,-1],[0,1,0]],west:[[0,0,1],[0,1,0]],up:[[1,0,0],[0,0,1]],down:[[1,0,0],[0,0,-1]]};
+const NG={north:[0,0,-1],south:[0,0,1],east:[-1,0,0],west:[1,0,0],up:[0,1,0],down:[0,-1,0]},NB={north:[0,0,-1],south:[0,0,1],east:[1,0,0],west:[-1,0,0],up:[0,1,0],down:[0,-1,0]};
+function faceQ(lo,hi,R,U,N){const df=hi.map((v,i)=>v-lo[i]),c=lo.map((v,i)=>(v+hi[i])/2+N[i]*df[i]/2),hw=Math.abs(R[0]*df[0]+R[1]*df[1]+R[2]*df[2])/2,hh=Math.abs(U[0]*df[0]+U[1]*df[1]+U[2]*df[2])/2;
+  const P=(a,b)=>c.map((v,i)=>v+R[i]*hw*a+U[i]*hh*b);return[P(-1,1),P(1,1),P(1,-1),P(-1,-1)]}
+const rotP=(v,pv,R)=>apv(R,v.map((x,i)=>x-pv[i])).map((x,i)=>x+pv[i]);
+function refQuads(){
+  const out=[],gm={},ch={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});
+  const walk=(n,c)=>{if(typeof n==="string"){ch[n]=c;return}const g=Object.assign({},gm[n.uuid]||{},n),r=g.rotation&&(g.rotation[0]||g.rotation[1]||g.rotation[2])?g.rotation:null;const nc=r?c.concat([[g.origin||[0,0,0],r]]):c;(g.children||[]).forEach(k=>walk(k,nc))};
+  (bb.outliner||[]).forEach(n=>walk(n,[]));
+  const tf=(p,e)=>{let v=p;const r=e.rotation&&(e.rotation[0]||e.rotation[1]||e.rotation[2])?e.rotation:null;if(r)v=rotP(v,e.origin||[0,0,0],eRo(r,OPT.ord));
+    const c=ch[e.uuid]||[];for(let i=c.length-1;i>=0;i--)v=rotP(v,c[i][0],eRo(c[i][1],OPT.ord));return[-v[0],v[1],v[2]]};
+  const ts=i=>{const t=(bb.textures||[])[i]||{},im=bbImgs[i];return im?[im.width/(t.uv_width||im.width),im.height/(t.uv_height||im.height)]:[1,1]};
+  for(const e of bb.elements||[]){
+    if(e.export===false)continue;
+    if(e.from&&e.to&&(!e.type||e.type==="cube")){const n=e.inflate||0,lo=e.from.map(v=>v-n),hi=e.to.map(v=>v+n);
+      const FS=dsFaces(e);for(const k in FS||{}){const f=FS[k];if(!f||f.texture==null||f.texture===false||!f.uv)continue;
+        const[R,U]=RU[k],P=faceQ(lo,hi,R,U,NB[k]),[a,b,c,d]=f.uv,[sx,sy]=ts(f.texture);
+        out.push({p:P.map(q=>tf(q,e)),t:[[a*sx,b*sy],[c*sx,b*sy],[c*sx,d*sy],[a*sx,d*sy]],tx:f.texture})}}
+    else if(e.type==="mesh"&&e.vertices){const o=e.origin||[0,0,0];
+      for(const f of Object.values(e.faces||{})){const ids=f.vertices;if(ids.length<3||f.texture==null)continue;
+        const[sx,sy]=ts(f.texture),P=ids.map(id=>tf(e.vertices[id].map((v,i)=>v+o[i]),e)),T=ids.map(id=>[f.uv[id][0]*sx,f.uv[id][1]*sy]);
+        for(let i=1;i+1<ids.length;i++)out.push({p:[P[0],P[i],P[i+1],P[i+1]],t:[T[0],T[i],T[i+1],T[i+1]],tx:f.texture})}}}
+  return out}
+function geoQuads(g){
+  const d=g["minecraft:geometry"][0],sx=tex.width/d.description.texture_width,sy=tex.height/d.description.texture_height,BM={},out=[];d.bones.forEach(b=>BM[b.name]=b);
+  const rb=r=>mm(Rz(-r[2]*DG),mm(Ry(r[1]*DG),Rx(-r[0]*DG))),nzr=r=>r&&(r[0]||r[1]||r[2]);
+  for(const b of d.bones){const chain=[];for(let x=b,i=0;x&&i<40;x=BM[x.parent],i++)if(nzr(x.rotation))chain.push([x.pivot||[0,0,0],rb(x.rotation)]);
+    for(const c of b.cubes||[]){const n=c.inflate||0,lo=c.origin.map(v=>v-n),hi=c.origin.map((v,i)=>v+c.size[i]+n),q=boxUV(c),own=nzr(c.rotation)?[c.pivot||[0,0,0],rb(c.rotation)]:null;
+      for(const k in q||{}){const f=q[k];if(!f)continue;const[R,U]=RG[k],P=faceQ(lo,hi,R,U,NG[k]),[u,v]=f.uv,[w,h]=f.uv_size;
+        out.push({p:P.map(pt=>{let a=pt;if(own)a=rotP(a,own[0],own[1]);for(const[pv,R2]of chain)a=rotP(a,pv,R2);return a}),t:[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([a,e])=>[a*sx,e*sy]),tx:-1})}}}
+  return out}
+const TD=new Map(),tdata=im=>{let d=TD.get(im);if(!d){const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);d=g.getImageData(0,0,im.width,im.height);TD.set(im,d)}return d};
+function raster(quads,getTex,yaw,pitch,S){
+  const cy=Math.cos(yaw*DG),sy=Math.sin(yaw*DG),cp=Math.cos(pitch*DG),sp=Math.sin(pitch*DG);
+  const pr=p=>{const x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;return[x,-(p[1]*cp-z*sp),p[1]*sp+z*cp]};
+  const Q=quads.map(q=>({...q,s:q.p.map(pr)}));let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;
+  Q.forEach(q=>q.s.forEach(s=>{a0=Math.min(a0,s[0]);a1=Math.max(a1,s[0]);b0=Math.min(b0,s[1]);b1=Math.max(b1,s[1])}));
+  const sc=(S-8)/Math.max(a1-a0,b1-b0,1e-6),ox=(S-(a1-a0)*sc)/2-a0*sc,oy=(S-(b1-b0)*sc)/2-b0*sc,img=new Uint8ClampedArray(S*S*4),zb=new Float32Array(S*S).fill(1e9);
+  for(const q of Q){const td=getTex(q.tx);if(!td)continue;
+    for(const[i0,i1,i2]of[[0,1,2],[0,2,3]]){const A=q.s[i0],B=q.s[i1],C=q.s[i2],tA=q.t[i0],tB=q.t[i1],tC=q.t[i2];
+      const ax=A[0]*sc+ox,ay=A[1]*sc+oy,bx=B[0]*sc+ox,by=B[1]*sc+oy,cx=C[0]*sc+ox,cy2=C[1]*sc+oy,den=(by-cy2)*(ax-cx)+(cx-bx)*(ay-cy2);if(Math.abs(den)<1e-9)continue;
+      const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(S-1,Math.ceil(Math.max(ax,bx,cx))),y0=Math.max(0,Math.floor(Math.min(ay,by,cy2))),y1=Math.min(S-1,Math.ceil(Math.max(ay,by,cy2)));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x+.5,py=y+.5,l1=((by-cy2)*(px-cx)+(cx-bx)*(py-cy2))/den,l2=((cy2-ay)*(px-cx)+(ax-cx)*(py-cy2))/den,l3=1-l1-l2;
+        if(l1<-1e-4||l2<-1e-4||l3<-1e-4)continue;const z=l1*A[2]+l2*B[2]+l3*C[2],id=y*S+x;if(z>=zb[id])continue;
+        const u=l1*tA[0]+l2*tB[0]+l3*tC[0],v=l1*tA[1]+l2*tB[1]+l3*tC[1],ti=(Math.min(td.height-1,Math.max(0,Math.floor(v)))*td.width+Math.min(td.width-1,Math.max(0,Math.floor(u))))*4;
+        if(td.data[ti+3]<64)continue;zb[id]=z;const o=id*4;img[o]=td.data[ti];img[o+1]=td.data[ti+1];img[o+2]=td.data[ti+2];img[o+3]=255}}}
+  return new ImageData(img,S,S)}
+function norm(id,N){const S=id.width,d=id.data;let x0=S,y0=S,x1=-1,y1=-1;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(d[(y*S+x)*4+3]>128){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const out=new Uint8ClampedArray(N*N*4);if(x1<0)return new ImageData(out,N,N);
+  const w=x1-x0+1,h=y1-y0+1,s=(N-2)/Math.max(w,h),ox=(N-w*s)/2,oy=(N-h*s)/2;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const sx=Math.floor((x-ox)/s)+x0,sy=Math.floor((y-oy)/s)+y0;if(sx<x0||sx>x1||sy<y0||sy>y1)continue;const si=(sy*S+sx)*4;if(d[si+3]>128){const o=(y*N+x)*4;out[o]=d[si];out[o+1]=d[si+1];out[o+2]=d[si+2];out[o+3]=255}}
+  return new ImageData(out,N,N)}
+function cmp(a,b){const N=96,A=norm(a,N),B=norm(b,N),df=new Uint8ClampedArray(N*N*4);let i=0,u=0,cd=0;
+  for(let k=0;k<N*N;k++){const o=k*4,ma=A.data[o+3]>0,mb=B.data[o+3]>0;if(ma||mb)u++;
+    if(ma&&mb){i++;const e=(Math.abs(A.data[o]-B.data[o])+Math.abs(A.data[o+1]-B.data[o+1])+Math.abs(A.data[o+2]-B.data[o+2]))/765;cd+=e;const g=Math.min(255,e*500);df[o]=g;df[o+1]=190-g/2;df[o+2]=g/4;df[o+3]=255}
+    else if(ma){df[o]=255;df[o+3]=255}else if(mb){df[o+2]=255;df[o+1]=80;df[o+3]=255}}
+  const iou=u?i/u:0,col=i?cd/i:1;return{iou,col,score:iou*.6+(1-col)*.4,A,B,diff:new ImageData(df,N,N)}}
+const VIEWS=[[0,0],[180,0],[90,0],[-90,0],[35,-15],[-35,-15]],SZ=160;
+function selfCheck(){
+  const gq=geoQuads(geoFor("g",slots()[0])),rq=refQuads(),rt=i=>bbImgs[i]?tdata(bbImgs[i]):null,gt=()=>tdata(tex);
+  return VIEWS.map(([y,p])=>({y,p,...cmp(raster(rq,rt,y,p,SZ),raster(gq,gt,y,p,SZ))}))}
+const avg=rs=>rs.reduce((s,r)=>s+r.score,0)/rs.length,pc=v=>Math.round(v*100)+"%";
+const vname=(y,p)=>({0:"หน้า",180:"หลัง",90:"ขวา","-90":"ซ้าย"}[y]||("มุม "+y+"°"));
+function showCmp(res,title){const o=$("cmpout");o.innerHTML="";const h=document.createElement("p");h.className="h";h.textContent=title;o.appendChild(h);
+  const row=document.createElement("div");row.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+  [["อ้างอิง",res.A],["โมเดลของเรา",res.B],["ความต่าง",res.diff]].forEach(([n,im])=>{const f=document.createElement("figure"),c=document.createElement("canvas"),cap=document.createElement("span");
+    c.width=c.height=96;c.getContext("2d").putImageData(im,0,0);c.style.cssText="width:110px;height:110px";cap.textContent=n;cap.className="h";f.style.margin="0";f.append(c,cap);row.appendChild(f)});o.appendChild(row)}
+function runSelf(){
+  if(!bb||!tex)return;const rs=selfCheck(),w=rs.reduce((a,b)=>a.score<b.score?a:b);
+  showCmp(w,`เทียบกับโมเดลต้นฉบับ: คะแนนเฉลี่ย ${pc(avg(rs))} · มุมแย่สุด: ${vname(w.y,w.p)} (${pc(w.score)}) · รายมุม: `+rs.map(r=>vname(r.y,r.p)+" "+pc(r.score)).join(", "));return rs}
+async function segRef(file,thr){
+  const im=await load(URL.createObjectURL(file)),m=Math.min(1,360/Math.max(im.width,im.height)),w=Math.round(im.width*m),h=Math.round(im.height*m),c=document.createElement("canvas");c.width=w;c.height=h;
+  const g=c.getContext("2d");g.drawImage(im,0,0,w,h);const id=g.getImageData(0,0,w,h),d=id.data;let tr=0;for(let i=3;i<d.length;i+=4)if(d[i]<250)tr++;
+  if(tr>w*h*.02){for(let i=0;i<w*h;i++)d[i*4+3]=d[i*4+3]>128?255:0;return id}
+  const pal=[];const add=(x,y)=>{const o=(y*w+x)*4,q=[d[o]>>4,d[o+1]>>4,d[o+2]>>4].join();if(!pal.some(p=>p.k===q))pal.push({k:q,c:[d[o],d[o+1],d[o+2]]})};
+  for(let x=0;x<w;x++){add(x,0);add(x,h-1)}for(let y=0;y<h;y++){add(0,y);add(w-1,y)}
+  for(let i=0;i<w*h;i++){const o=i*4;let md=1e9;for(const p of pal.slice(0,24)){const e=Math.abs(d[o]-p.c[0])+Math.abs(d[o+1]-p.c[1])+Math.abs(d[o+2]-p.c[2]);if(e<md)md=e}d[o+3]=md>thr?255:0}
+  return id}
+let refSeg=null;
+$("rf").onchange=async e=>{const f=e.target.files[0];refSeg=f?await segRef(f,+$("rt").value):null;refFile=f||null;if(refSeg){const c=document.createElement("canvas");c.width=refSeg.width;c.height=refSeg.height;c.getContext("2d").putImageData(refSeg,0,0);$("cmpout").innerHTML="";c.style.cssText="width:110px";const p=document.createElement("p");p.className="h";p.textContent="ภาพอ้างอิงที่ตัดพื้นหลังแล้ว (ผิดให้ปรับความไว)";$("cmpout").append(p,c)}};
+let refFile=null;
+$("rt").onchange=async()=>{if(refFile)refSeg=await segRef(refFile,+$("rt").value)};
+function fitRef(){ // best view then best options vs reference image
+  const rs=SEGSZ(refSeg),gt=()=>tdata(tex),mk=()=>geoQuads(geoFor("g",slots()[0]));
+  let best={score:-1};const q0=mk();
+  for(const y of[0,30,-30,60,-60,90,-90,150,-150,180])for(const p of[0,-15,-30,15]){const r=cmp(rs,raster(q0,gt,y,p,SZ));if(r.score>best.score)best={y,p,...r}}
+  const base={ord:OPT.ord,mf:OPT.mflip},res=[{ord:OPT.ord,mf:OPT.mflip,score:best.score}];
+  let bo={ord:OPT.ord,mf:OPT.mflip,score:best.score,r:best};
+  for(const ord of["ZYX","XYZ"])for(const mf of[0,1,2,3]){OPT.ord=ord;OPT.mflip=mf;const r=cmp(rs,raster(mk(),gt,best.y,best.p,SZ));res.push({ord,mf,score:r.score});if(r.score>bo.score+.005)bo={ord,mf,score:r.score,r}}
+  OPT.ord=bo.ord;OPT.mflip=bo.mf;return{best,bo,before:best.score}}
+function SEGSZ(id){const S=Math.max(id.width,id.height),c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d");g.putImageData(id,(S-id.width)>>1,(S-id.height)>>1);return g.getImageData(0,0,S,S)}
+$("cs").onclick=()=>{try{if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}runSelf()}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
+$("rc").onclick=()=>{try{if(!refSeg){$("cmpout").textContent="เลือกภาพอ้างอิงก่อน";return}if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}
+  const r=fitRef();build();showCmp(r.bo.r,`เทียบกับภาพ: มุม ${vname(r.best.y,r.best.p)} คะแนน ${pc(r.before)} → ${pc(r.bo.score)} · ใช้ลำดับหมุน ${OPT.ord}, กลับลาย mesh ${OPT.mflip}`)}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
+function runFix(){
+  const log=[],L=$("fixlog");L.innerHTML="";const add=(ok,t)=>{log.push([ok,t]);L.innerHTML=log.map(([o,x])=>`<li>${o?"✅":"❌"} ${x}</li>`).join("")};
+  try{
+    if(!bb||!img){add(0,"ยังไม่ได้อัปโหลดไฟล์ .bbmodel");return}
+    FX.approx=true;FX.clamp=true;OPT.bake=true;OPT.ds=true;$("obake").checked=true;$("ods").checked=true;add(1,"ประมาณ mesh ที่ไม่ใช่กล่อง · ตัด UV ที่เกินขอบ · รวม group ซ้อนกันเข้ากับหัว");
+    if(tex&&Math.max(tex.width,tex.height)>2048){const o=R;R=512;[...$("seg2").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="512"));add(1,`ลดความละเอียด ${o} → 512 เพราะแผ่นรวมใหญ่เกิน`)}
+    build();if(!tex)throw new Error("สร้างแผ่นเท็กซ์เจอร์ไม่ได้");
+    add(1,`แผ่นเท็กซ์เจอร์ ${tex.width}×${tex.height}px (ปัดเป็นกำลังสองแล้ว)`);
+    if(refSeg){const r=fitRef();build();add(1,`ปรับตามภาพอ้างอิง: คะแนน ${pc(r.before)} → ${pc(r.bo.score)} (หมุน ${OPT.ord}, กลับลาย mesh ${OPT.mflip})`);showCmp(r.bo.r,"ผลเทียบกับภาพอ้างอิง")}
+    else{ // choose mesh-uv orientation that best matches the original model
+      const sc=[];for(const mf of[0,1,2,3]){OPT.mflip=mf;sc.push([mf,avg(selfCheck())])}
+      sc.sort((a,b)=>b[1]-a[1]);OPT.mflip=sc[0][0];build();const rs=runSelf();add(1,`เทียบกับโมเดลต้นฉบับ: คะแนนสุดท้าย ${pc(avg(rs))} (ทิศลาย mesh ${OPT.mflip})`)}
+    add(1,"เสร็จ ดาวน์โหลดได้เลย หรือกดแก้ไขซ้ำได้ทุกครั้ง");
+  }catch(er){add(0,"แก้ไขไม่สำเร็จ: "+(er&&er.message||er))}}
+
+/* ---------- script editing helpers ---------- */
+const BB={
+  rx(s){try{return new RegExp(s,"i")}catch(e){return new RegExp(String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")}},
+  E(){return bb.elements||[]},
+  find(q){const r=this.rx(q);return this.E().filter(e=>r.test(e.name||""))},
+  holders(){const gm={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});const out=[],walk=n=>{if(typeof n==="string")return;out.push({h:gm[n.uuid]||n,n});(n.children||[]).forEach(walk)};(bb.outliner||[]).forEach(walk);return out},
+  grp(q){const r=this.rx(q);return this.holders().filter(o=>r.test(o.h.name||o.n.name||""))},
+  members(o){const ids=new Set(),hs=[o.h],gm={};(bb.groups||[]).forEach(g=>{gm[g.uuid]=g});
+    const walk=n=>(n.children||[]).forEach(c=>{if(typeof c==="string")ids.add(c);else{hs.push(gm[c.uuid]||c);walk(c)}});walk(o.n);return{els:this.E().filter(e=>ids.has(e.uuid)),hs}},
+  sel(q){const els=new Map(),hs=new Set();this.grp(q).forEach(o=>{const m=this.members(o);m.els.forEach(e=>els.set(e.uuid,e));m.hs.forEach(h=>hs.add(h))});this.find(q).forEach(e=>els.set(e.uuid,e));return{els:[...els.values()],hs:[...hs]}},
+  move(q,dx,dy,dz){const d=[+dx||0,+dy||0,+dz||0],s=this.sel(q),ad=a=>a&&a.forEach((v,i)=>a[i]=v+d[i]);
+    s.els.forEach(e=>{if(e.from){ad(e.from);ad(e.to)}ad(e.origin)});s.hs.forEach(h=>ad(h.origin));return s.els.length},
+  rot(q,rx,ry,rz){const d=[+rx||0,+ry||0,+rz||0],gs=this.grp(q);gs.forEach(o=>{const r=o.h.rotation||[0,0,0];o.h.rotation=r.map((v,i)=>v+d[i])});
+    const inG=new Set();gs.forEach(o=>this.members(o).els.forEach(e=>inG.add(e.uuid)));let n=gs.length;this.find(q).forEach(e=>{if(inG.has(e.uuid))return;const r=e.rotation||[0,0,0];e.rotation=r.map((v,i)=>v+d[i]);n++});return n},
+  scale(q,k,cx,cy,cz){k=+k||1;const c=[+cx||0,cy===undefined?24:+cy,+cz||0],sc=a=>a&&a.forEach((v,i)=>a[i]=c[i]+(v-c[i])*k),s=this.sel(q);
+    s.els.forEach(e=>{if(e.from){sc(e.from);sc(e.to);if(e.inflate)e.inflate*=k}sc(e.origin);if(e.vertices)Object.values(e.vertices).forEach(v=>v.forEach((x,i)=>v[i]=x*k))});s.hs.forEach(h=>sc(h.origin));return s.els.length},
+  del(q){const s=this.sel(q),ids=new Set(s.els.map(e=>e.uuid));bb.elements=this.E().filter(e=>!ids.has(e.uuid));
+    const clean=n=>{if(n.children){n.children=n.children.filter(c=>typeof c==="string"?!ids.has(c):true);n.children.forEach(c=>{if(typeof c!=="string")clean(c)})}};(bb.outliner||[]).forEach(clean);return ids.size},
+  done(){build()}};
+function runScript(code){
+  const lines=code.split("\n").map(l=>l.replace(/\/\/.*$/,"").trim()).filter(Boolean),res=[];
+  const simple=lines.every(l=>/^BB\.(move|rot|scale|del)\(.*\);?$/.test(l));
+  if(simple){for(const l of lines){const m=/^BB\.(\w+)\((.*)\);?$/.exec(l);let a;try{a=JSON.parse("["+m[2]+"]")}catch(e){throw new Error("อ่านพารามิเตอร์ไม่ได้: "+l)}res.push(m[1]+" → "+BB[m[1]](...a)+" ชิ้น")}}
+  else{const f=new Function("bb","BB",code);const r=f(bb,BB);res.push("รันสคริปต์เสร็จ"+(r===undefined?"":" · คืนค่า "+String(r)))}
+  return res}
+const jlog=(ok,ts)=>{const L=$("jlog");L.innerHTML="";(Array.isArray(ts)?ts:[ts]).forEach(t=>{const li=document.createElement("li");li.textContent=(ok?"✅ ":"❌ ")+t;L.appendChild(li)})};
+$("jr").onclick=()=>{try{if(!bb){jlog(0,"อัปโหลดไฟล์ .bbmodel ก่อน");return}const r=runScript($("js").value);build();jlog(1,r.concat(["สร้างตัวอย่างใหม่แล้ว"]))}catch(er){const m=String(er&&er.message||er);jlog(0,/unsafe-eval|Content Security|EvalError|Refused/i.test(m)?"หน้าเว็บไม่อนุญาตให้รันสคริปต์ซับซ้อน ใช้บรรทัด BB.move/rot/scale/del ทีละบรรทัดแทน":m)}};
+$("jz").onclick=()=>{if(!bbOrig){jlog(0,"ยังไม่มีไฟล์");return}bb=JSON.parse(bbOrig);build();jlog(1,"ย้อนกลับไฟล์เดิมแล้ว")};
+$("jd").onclick=async()=>{try{if(!bb){jlog(0,"ยังไม่มีไฟล์");return}const d=await claude.use("downloads");if(!d){jlog(0,"ดาวน์โหลดไม่ได้ในหน้านี้");return}await d.save({filename:"model_fixed.json",data:JSON.stringify(bb)});jlog(1,"บันทึกแล้ว เปลี่ยนนามสกุลเป็น .bbmodel")}catch(er){jlog(0,String(er&&er.message||er))}};
+
+/* ---------- double-sided planes + joints ---------- */
+function cover(f){const im=bbImgs[f.texture];if(!im)return 1;const T=(bb.textures||[])[f.texture]||{},kx=im.width/(T.uv_width||im.width),ky=im.height/(T.uv_height||im.height),dd=tdata(im);
+  const xa=Math.min(f.uv[0],f.uv[2])*kx,xb=Math.max(f.uv[0],f.uv[2])*kx,ya=Math.min(f.uv[1],f.uv[3])*ky,yb=Math.max(f.uv[1],f.uv[3])*ky;let n=0,t=0;
+  for(let y=Math.floor(ya);y<Math.max(Math.ceil(yb),Math.floor(ya)+1);y++)for(let x=Math.floor(xa);x<Math.max(Math.ceil(xb),Math.floor(xa)+1);x++){if(x<0||y<0||x>=im.width||y>=im.height)continue;t++;if(dd.data[(y*im.width+x)*4+3]>64)n++}
+  return t?n/t:0}
+function dsFaces(e){const F=e.faces||{};if(!OPT.ds||!e.from||!e.to||e._pf)return F;let out=F;
+  [[2,"north","south"],[0,"east","west"],[1,"down","up"]].forEach(([ax,a,b])=>{if(Math.abs(e.to[ax]-e.from[ax])>1e-6)return;const fa=F[a],fb=F[b];if(!fa||!fb||!fa.uv||!fb.uv||fa.texture==null||fb.texture==null)return;
+    const ca=cover(fa),cb=cover(fb),mir=s=>[s.uv[2],s.uv[1],s.uv[0],s.uv[3]];
+    if(ca>=.05&&cb<.05){if(out===F)out={...F};out[b]={...fb,uv:mir(fa),texture:fa.texture}}else if(cb>=.05&&ca<.05){if(out===F)out={...F};out[a]={...fa,uv:mir(fb),texture:fb.texture}}});
+  return out}
+function jnodes(){const gm={};(bb.groups||[]).forEach(g=>{if(g&&g.uuid)gm[g.uuid]=g});const out=[];
+  const walk=(n,d,par)=>{if(typeof n==="string")return;out.push({n,h:gm[n.uuid]||n,d,par});(n.children||[]).forEach(c=>walk(c,d+1,n))};(bb.outliner||[]).forEach(n=>walk(n,0,null));return out}
+function allEls(n,o=[]){(n.children||[]).forEach(c=>{if(typeof c==="string")o.push(c);else allEls(c,o)});return o}
+function rmIds(ids){const clean=n=>{if(n.children){n.children=n.children.filter(c=>typeof c==="string"?!ids.has(c):true);n.children.forEach(c=>{if(typeof c!=="string")clean(c)})}};
+  bb.outliner=(bb.outliner||[]).filter(c=>typeof c!=="string"||!ids.has(c));bb.outliner.forEach(c=>{if(typeof c!=="string")clean(c)})}
+const jtl=(ok,t)=>{const L=$("jtlog");L.innerHTML="";const li=document.createElement("li");li.textContent=(ok?"✅ ":"❌ ")+t;L.appendChild(li)};
+function renderJoints(){
+  const L=$("jlist"),P=$("jp"),AT=$("jat"),J=jnodes();L.innerHTML="";P.innerHTML="";
+  const op=(s,v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.appendChild(o)};
+  op(P,"","(ระดับบนสุด)");J.forEach(({n,h})=>op(P,n.uuid,h.name||"group"));
+  if(!AT.options.length){op(AT,"","ไม่ผูก (อัตโนมัติ)");Object.keys(PV).forEach(k=>op(AT,k,k))}
+  J.forEach(({n,h,d,par})=>{
+    const row=document.createElement("div");row.style.cssText=`border:1px solid var(--bd);border-radius:10px;padding:8px;margin-left:${Math.min(d,4)*10}px;display:grid;gap:6px`;
+    const t=document.createElement("b");t.style.fontSize=".85rem";t.textContent=`${h.name||"group"} · ${(n.children||[]).filter(c=>typeof c==="string").length} ชิ้น`+(h._attach?` · ผูก ${h._attach}`:"");row.appendChild(t);
+    const mk=(lab,key)=>{const w=document.createElement("div");w.style.cssText="display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:4px;align-items:center;font-size:.75rem;color:var(--mu)";
+      const sp=document.createElement("span");sp.textContent=lab;w.appendChild(sp);
+      for(let i=0;i<3;i++){const inp=document.createElement("input");inp.type="number";inp.step="0.1";inp.value=(h[key]||[0,0,0])[i];inp.style.cssText="padding:5px;min-width:0";inp.onchange=()=>{const a=(h[key]||[0,0,0]).slice();a[i]=+inp.value||0;h[key]=a;build()};w.appendChild(inp)}return w};
+    row.append(mk("จุดหมุน","origin"),mk("มุมหมุน","rotation"));
+    const sel=document.createElement("select");sel.style.padding="5px";op(sel,"","ผูกอัตโนมัติ");Object.keys(PV).forEach(k=>op(sel,k,"ผูกกับ "+k));sel.value=h._attach||"";sel.onchange=()=>{if(sel.value)h._attach=sel.value;else delete h._attach;build()};
+    const bar=document.createElement("div");bar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+    const btn=(tx,fn)=>{const b=document.createElement("button");b.textContent=tx;b.style.cssText="padding:6px 10px;font-size:.75rem";b.onclick=fn;return b};
+    bar.append(
+      btn(h._rot0?"เปิดหมุน":"ปิดหมุน",()=>{if(h._rot0){h.rotation=h._rot0;delete h._rot0}else{h._rot0=h.rotation||[0,0,0];h.rotation=[0,0,0]}build()}),
+      btn("ซ่อน/แสดง",()=>{const ids=new Set(allEls(n)),els=(bb.elements||[]).filter(e=>ids.has(e.uuid)),hid=els.length&&els.every(e=>e.export===false);els.forEach(e=>{if(hid)delete e.export;else e.export=false});build()}),
+      btn("ลบข้อต่อ",()=>{const arr=par?par.children:bb.outliner,i=arr.indexOf(n);arr.splice(i,1,...(n.children||[]));if(bb.groups)bb.groups=bb.groups.filter(g=>g.uuid!==n.uuid);build()}));
+    row.append(sel,bar);L.appendChild(row)});
+}
+$("ja").onclick=()=>{try{if(!bb){jtl(0,"อัปโหลดไฟล์ .bbmodel ก่อน");return}
+  const nums=s=>String(s).split(/[ ,]+/).filter(Boolean).map(Number),o=nums($("jo").value),r=nums($("jrr").value);
+  if(o.length!==3||r.length!==3||[...o,...r].some(v=>!isFinite(v)))throw new Error("จุดหมุนและมุมหมุนต้องเป็นตัวเลข 3 ค่า เช่น 0,24,0");
+  const node={uuid:crypto.randomUUID(),name:$("jn").value.trim()||"joint",origin:o,rotation:r,children:[]};if($("jat").value)node._attach=$("jat").value;
+  const q=$("jm").value.trim();let n=0;if(q){const els=BB.sel(q).els,ids=new Set(els.map(e=>e.uuid));rmIds(ids);node.children=els.map(e=>e.uuid);n=els.length}
+  const pu=$("jp").value,pn=pu?jnodes().find(x=>x.n.uuid===pu):null;if(pn)pn.n.children=(pn.n.children||[]).concat([node]);else bb.outliner=(bb.outliner||[]).concat([node]);
+  build();jtl(1,`เพิ่มข้อต่อ "${node.name}" แล้ว · ใส่ ${n} ชิ้น`)}catch(er){jtl(0,String(er&&er.message||er))}};
+
+/* ---------- login gate + usage log + admin ---------- */
+const ADM_HASH="";
+let UN=null,DBH=null,MYID=null,ISOWN=false,GATE=true,LOGOK=false,admOK=false,badTries=0;
+const tmo=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const lockUI=(on,msg)=>{$("lock").hidden=!on;if(msg)$("lockmsg").textContent=msg};
+async function initAuth(){
+  if(typeof claude==="undefined"||!claude.use||window.__STANDALONE)return;
+  lockUI(true,"กำลังตรวจสอบบัญชี…");
+  try{UN=await tmo(claude.use("user"),12000)}catch(e){UN=null}
+  try{DBH=await tmo(claude.use("db"),12000)}catch(e){DBH=null}
+  if(UN){try{ISOWN=!!(await UN.isOwner());MYID=await UN.id()}catch(e){}}
+  if(DBH){try{const s=await DBH.doc("settings/app").get();if(s.exists&&s.data().gate===false)GATE=false}catch(e){}}
+  let ok=true,why="";
+  if(GATE&&!ISOWN){
+    if(!UN||!MYID){ok=false;why="ต้องล็อกอินบัญชี Claude ที่ได้รับสิทธิ์จากเจ้าของเว็บก่อน เปิดลิงก์นี้ในแอปหรือเว็บ Claude หลังล็อกอินแล้ว"}
+    else{let w=null;try{w=await UN.can("data.write")}catch(e){}if(w===false||!DBH){ok=false;why="บัญชีของคุณยังไม่มีสิทธิ์ผู้ร่วมแก้ไข (Contributor) ขอสิทธิ์จากเจ้าของเว็บก่อนใช้งาน"}}
+  }
+  lockUI(!ok,why);LOGOK=!!(UN&&MYID&&DBH);
+  if(ISOWN)$("admbtn").textContent="⚙ แอดมิน (เจ้าของ)";
+}
+async function logUse(L){ // บันทึกเฉพาะค่าที่ใช้ ไม่เก็บชื่อไอเท็ม/ไฟล์/ชื่อผู้ใช้
+  try{if(!LOGOK||!MYID)return;const ref=DBH.doc("stats/"+MYID),s=await ref.get(),d=s.exists?s.data():{},now=Date.now();
+    const modes={...(d.modes||{})};modes[mode]=(modes[mode]||0)+1;const recent=(d.recent||[]).concat([{t:now,m:mode,s:L.join(","),r:R}]).slice(-30);
+    await ref.set({n:(d.n||0)+1,first:d.first||now,last:now,modes,recent})}catch(e){}}
+const fmt=t=>new Date(t).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"});
+async function loadAdmin(){
+  $("admgate").hidden=true;const B=$("admbody");B.hidden=false;B.textContent="กำลังโหลด…";
+  if(!DBH){B.textContent="ฐานข้อมูลไม่พร้อม (เปิดผ่านบัญชีที่ได้รับสิทธิ์ก่อน)";return}
+  try{
+    const snap=await DBH.collection("stats").get(),rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.last||0)-(a.last||0));
+    let names={};if(ISOWN&&UN){try{names=await UN.profiles(rows.map(r=>r.id))}catch(e){}}
+    const tot=rows.reduce((s,r)=>s+(r.n||0),0),ev=rows.flatMap(r=>r.recent||[]),cnt=(f)=>{const o={};ev.forEach(e=>{const k=f(e);o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(" · ")||"-"};
+    const day={};ev.forEach(e=>{const k=new Date(e.t).toLocaleDateString("th-TH");day[k]=(day[k]||0)+1});
+    B.innerHTML="";const add=(tag,txt,st)=>{const e=document.createElement(tag);e.textContent=txt;if(st)e.style.cssText=st;B.appendChild(e);return e};
+    add("b",`ผู้ใช้ ${rows.length} คน · ดาวน์โหลดรวม ${tot} ครั้ง`);
+    add("p","โหมด: "+cnt(e=>e.m),"margin:0;font-size:.85rem");add("p","ช่อง: "+cnt(e=>e.s),"margin:0;font-size:.85rem");add("p","ความละเอียด: "+cnt(e=>e.r),"margin:0;font-size:.85rem");
+    add("p","ตามวัน (30 รายการล่าสุดต่อคน): "+(Object.entries(day).map(([k,v])=>k+" "+v).join(" · ")||"-"),"margin:0;font-size:.85rem");
+    const tb=document.createElement("div");tb.style.cssText="display:grid;gap:6px;font-size:.85rem";
+    rows.forEach(r=>{const p=names[r.id]||{},who=ISOWN?((p.name||"ไม่ทราบชื่อ")+(p.email?" <"+p.email+">":"")+" · "):"",row=document.createElement("div");row.style.cssText="border:1px solid var(--bd);border-radius:8px;padding:6px 8px";
+      row.textContent=`${who}ผู้ใช้ #${r.id.slice(-4)} · ${r.n||0} ครั้ง · ล่าสุด ${r.last?fmt(r.last):"-"}`;tb.appendChild(row)});B.appendChild(tb);
+    if(ISOWN){const bar=document.createElement("div");bar.className="r";
+      const g=document.createElement("button");g.textContent=GATE?"ปิดล็อกอินบังคับ":"เปิดล็อกอินบังคับ";g.onclick=async()=>{try{await DBH.doc("settings/app").set({gate:!GATE});GATE=!GATE;loadAdmin()}catch(e){B.textContent="บันทึกการตั้งค่าไม่ได้"}};
+      const x=document.createElement("button");x.textContent="⬇ โหลดประวัติ (.json)";x.onclick=async()=>{try{const d=await claude.use("downloads");if(d)await d.save({filename:"usage_log.json",data:JSON.stringify(rows.map(r=>({...r,name:(names[r.id]||{}).name||""})),null,1)})}catch(e){}};
+      bar.append(g,x);B.appendChild(bar)}
+    add("p",ISOWN?"คุณเป็นเจ้าของเว็บ เห็นชื่อเท่าที่ระบบอนุญาต (แขกจากนอกองค์กรอาจไม่แสดง)":"สถิติแบบไม่ระบุตัวตน ไม่มีชื่อหรืออีเมล","margin:0;font-size:.75rem;color:var(--mu)");
+  }catch(e){B.textContent="โหลดข้อมูลไม่ได้: "+(e&&e.message||e)}}
+$("admbtn").onclick=()=>{const a=$("adm");a.hidden=!a.hidden;if(a.hidden)return;if(ISOWN||admOK)loadAdmin();else{$("admgate").hidden=false;$("admbody").hidden=true}};
+$("admgo").onclick=async()=>{if(badTries>=5){$("admerr").textContent="ใส่ผิดหลายครั้ง รอสักครู่แล้วลองใหม่";setTimeout(()=>badTries=0,60000);return}
+  const h=await sha($("admcode").value.trim());if(h===ADM_HASH){admOK=true;$("admerr").textContent="";$("admcode").value="";loadAdmin()}else{badTries++;$("admerr").textContent="รหัสไม่ถูกต้อง"}};
+initAuth();
+
+/* ---------- auto parts from a plain PNG ---------- */
+function findIslands(im){
+  const U=im.width/64,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
+  const W=c.width,H=c.height,d=g.getImageData(0,0,W,H).data,cell=Math.max(1,Math.floor(U/2)),gw=Math.floor(W/cell),gh=Math.floor(H/cell),y16=Math.floor(16*U/cell);
+  const occ=new Uint8Array(gw*gh),dl=new Uint8Array(gw*gh),lab=new Int32Array(gw*gh),out=[];
+  for(let y=y16;y<gh;y++)for(let x=0;x<gw;x++){let o=0;for(let yy=y*cell;yy<(y+1)*cell&&!o;yy++)for(let xx=x*cell;xx<(x+1)*cell;xx++)if(d[(yy*W+xx)*4+3]>32){o=1;break}occ[y*gw+x]=o}
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(occ[y*gw+x])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const ny=y+dy,nx=x+dx;if(ny>=0&&ny<gh&&nx>=0&&nx<gw)dl[ny*gw+nx]=1}
+  let n=0;
+  for(let s=0;s<gw*gh;s++){if(!dl[s]||lab[s])continue;n++;const st=[s];lab[s]=n;let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    while(st.length){const i=st.pop(),cy=Math.floor(i/gw),cx=i%gw;if(occ[i]){x0=Math.min(x0,cx);x1=Math.max(x1,cx);y0=Math.min(y0,cy);y1=Math.max(y1,cy)}
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const ny=cy+dy,nx=cx+dx;if(ny<0||ny>=gh||nx<0||nx>=gw)continue;const j=ny*gw+nx;if(dl[j]&&!lab[j]){lab[j]=n;st.push(j)}}}
+    if(x1<0)continue;let px=0,lum=0,a0=1e9,b0=1e9,a1=-1,b1=-1;
+    for(let y=y0*cell;y<(y1+1)*cell;y++)for(let x=x0*cell;x<(x1+1)*cell;x++){const o=(y*W+x)*4;if(d[o+3]>32){px++;lum+=.3*d[o]+.59*d[o+1]+.11*d[o+2];if(x<a0)a0=x;if(x>a1)a1=x;if(y<b0)b0=y;if(y>b1)b1=y}}
+    if(px<U*U*.4)continue;out.push({x:a0/U,y:b0/U,w:(a1-a0+1)/U,h:(b1-b0+1)/U,px,lum:lum/px})}
+  return out.sort((a,b)=>a.x-b.x)}
+function bbFromPng(im){
+  const isl=findIslands(im),uid=()=>crypto.randomUUID(),els=[],kids=[],cnt={back:0,strand:0,bang:0,backs:0,bow:0};
+  const F=o=>({north:{uv:[8+o,8,16+o,16],texture:0},east:{uv:[o,8,8+o,16],texture:0},south:{uv:[24+o,8,32+o,16],texture:0},west:{uv:[16+o,8,24+o,16],texture:0},up:{uv:[16+o,8,8+o,0],texture:0},down:{uv:[24+o,0,16+o,8],texture:0}});
+  const hu=uid(),tu=uid();
+  els.push({type:"cube",name:"Head",from:[-4,24,-4],to:[4,32,4],origin:[0,0,0],box_uv:false,faces:F(0),uuid:hu},{type:"cube",name:"Hat Layer",from:[-4,24,-4],to:[4,32,4],inflate:.5,origin:[0,0,0],box_uv:false,faces:F(32),uuid:tu});kids.push(hu,tu);
+  const add=(name,x0,x1,yTop,yBot,z,uvN,uvS)=>{const eu=uid(),cx=(x0+x1)/2;
+    els.push({type:"cube",name,from:[x0,yBot,z],to:[x1,yTop,z],origin:[cx,yTop,z],box_uv:false,faces:{north:{uv:uvN,texture:0},south:{uv:uvS,texture:0}},uuid:eu});
+    kids.push({uuid:uid(),name,origin:[cx,yTop,z],rotation:[0,0,0],children:[eu]})};
+  for(const s of isl){
+    const A=[Math.floor(s.x),Math.floor(s.y),Math.ceil(s.x+s.w),Math.ceil(s.y+s.h)],M=[A[2],A[1],A[0],A[3]],w=A[2]-A[0],h=A[3]-A[1],big=s.w>=8&&s.h>=8,dark=s.lum<90&&!big;
+    if(big){const k=cnt.back++;add("back_hair"+(k?"_"+(k+1):""),-w/2,w/2,24,24-h,3.7+.05*k,M,A)}
+    else if(dark){const k=cnt.bow++,top=28.5+h/2;add("bow_"+(k+1),-3.6-w/2+(k%2?7.2+w:0),-3.6+w/2+(k%2?7.2+w:0),top,top-h,-4.4-.05*k,A,M)}
+    else if(s.x<16){
+      if(h>=8){const k=cnt.strand++,i=1+.4*k,z=-3.7-.05*k;add("strand_"+(k+1)+"_R",i,i+w,24,24-h,z,A,M);add("strand_"+(k+1)+"_L",-i-w,-i,24,24-h,z,M,A)}
+      else{const k=cnt.bang++,i=3.2+.7*k,z=-4.2-.05*k;add("bang_"+(k+1)+"_R",i,i+w,23+h,23,z,A,M);add("bang_"+(k+1)+"_L",-i-w,-i,23+h,23,z,M,A)}}
+    else{const k=cnt.backs++,i=1+.4*k,z=3.7+.05*k;add("backstrand_"+(k+1)+"_L",-i-w,-i,24,24-h,z,M,A);add("backstrand_"+(k+1)+"_R",i,i+w,24,24-h,z,A,M)}}
+  const cv=document.createElement("canvas");cv.width=im.width;cv.height=im.height;cv.getContext("2d").drawImage(im,0,0);
+  return{cnt,n:isl.length,bb:{meta:{format_version:"4.10",model_format:"free",box_uv:false},name:"auto_parts",resolution:{width:64,height:64},elements:els,groups:[],textures:[{name:"skin.png",width:im.width,height:im.height,uv_width:64,uv_height:64,source:cv.toDataURL("image/png")}],outliner:[{uuid:uid(),name:"Head",origin:[0,24,0],rotation:[0,0,0],children:kids}]}}}
+$("autop").onclick=()=>{try{if(!img)return;const r=bbFromPng(img);if(!r.n){$("msg").textContent="ไม่พบชิ้นเสริมนอกพื้นที่หัวในรูปนี้";return}
+  bb=r.bb;bbOrig=JSON.stringify(bb);bbImgs=[img];mode="bb";[...$("seg").children].forEach(x=>x.classList.toggle("on",x.dataset.m==="bb"));
+  note=`สร้างชิ้นเสริมจากรูปแล้ว: ผมหลัง ${r.cnt.back} · ผมหลังข้าง ${r.cnt.backs} คู่ · ปอยยาว ${r.cnt.strand} คู่ · ปอยสั้น ${r.cnt.bang} คู่ · โบว์ ${r.cnt.bow} (ลบหรือแก้ที่ ⑥ ข้อต่อ)`;setUI()}catch(er){$("msg").textContent="ผิดพลาด: "+(er&&er.message||er)}};
+
+/* ---------- icons ---------- */
+function fit(src,sx,sy,sw,sh,size){const c=document.createElement("canvas");c.width=c.height=size;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+  const s=Math.min(size/sw,size/sh);g.drawImage(src,sx,sy,sw,sh,(size-sw*s)/2,(size-sh*s)/2,sw*s,sh*s);return c}
+function itemIcon(size,sl){
+  if(iconImg)return fit(iconImg,0,0,iconImg.width,iconImg.height,size);
+  if(!tex)return null;if(mode==="bb"){const[W,H]=res(),p=R/Math.max(W,H);return fit(tex,0,0,W*p,H*p,size)}
+  const u=R/64,r=mode!=="full"?[8,8,8,8]:{head:[8,8,8,8],chest:[20,20,8,12],legs:[4,20,4,12],feet:[4,28,4,4]}[shown(sl||slot)];
+  return fit(tex,r[0]*u,r[1]*u,r[2]*u,r[3]*u,size)}
+const packIcon=size=>packImg?fit(packImg,0,0,packImg.width,packImg.height,size):itemIcon(size,"head");
+function drawIcons(){for(const[id,fn]of[["ci",()=>itemIcon(64,slots()[0])],["cp",()=>packIcon(64)]]){const c=fn(),g=$(id).getContext("2d");g.clearRect(0,0,64,64);if(c)g.drawImage(c,0,0)}}
+$("fi").onchange=async e=>{const f=e.target.files[0];iconImg=f?await load(URL.createObjectURL(f)):null;drawIcons()};
+$("fp").onchange=async e=>{const f=e.target.files[0];packImg=f?await load(URL.createObjectURL(f)):null;drawIcons()};
+
+/* ---------- export ---------- */
+const png=c=>new Promise(r=>c.toBlob(r,"image/png"));
+$("dl").onclick=async()=>{
+  try{
+    const ns=$("ns").value.toLowerCase().replace(/[^a-z0-9_]/g,"")||"myhead",title=$("name").value||"Custom Wear",L=slots(),multi=L.length>1;
+    const bpU=crypto.randomUUID(),rpU=crypto.randomUUID(),tkey=ns+"_tex";
+    const mf=(n,type,a,b,dep)=>({format_version:2,header:{name:n,description:title,uuid:a,version:[1,0,0],min_engine_version:[1,20,50]},modules:[{type,uuid:b,version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})});
+    const pk=await png(packIcon(256)),z=new JSZip(),bp=z.folder(title+" BP"),rp=z.folder(title+" RP"),itd={},lang=[];
+    bp.file("manifest.json",JSON.stringify(mf(title+" BP","data",bpU,crypto.randomUUID(),rpU),null,2));bp.file("pack_icon.png",pk);
+    rp.file("manifest.json",JSON.stringify(mf(title+" RP","resources",rpU,crypto.randomUUID()),null,2));rp.file("pack_icon.png",pk);
+    rp.file("textures/attachable/"+tkey+".png",await png(tex));
+    for(const sl of L){
+      const full=ns+":"+sl,geo="geometry."+ns+"_"+sl,key=ns+"_"+sl,name=multi?title+" "+SL[sl].n:title;
+      rp.file("models/entity/"+sl+".geo.json",JSON.stringify(geoFor(geo,sl),null,2));
+      rp.file("attachables/"+sl+".json",JSON.stringify({format_version:"1.10.0","minecraft:attachable":{description:{identifier:full,materials:{default:"armor",enchanted:"armor_enchanted"},textures:{default:"textures/attachable/"+tkey,enchanted:"textures/misc/enchanted_item_glint"},geometry:{default:geo},scripts:{parent_setup:{head:"variable.helmet_layer_visible = 0.0;",chest:"variable.chest_layer_visible = 0.0;",legs:"variable.leg_layer_visible = 0.0;",feet:"variable.boot_layer_visible = 0.0;"}[sl]},render_controllers:["controller.render.armor"]}}},null,2));
+      bp.file("items/"+sl+".json",JSON.stringify({format_version:"1.20.50","minecraft:item":{description:{identifier:full,menu_category:{category:"equipment",group:"itemGroup.name."+SL[sl].g}},components:{"minecraft:icon":{texture:key},"minecraft:display_name":{value:name},"minecraft:max_stack_size":1,"minecraft:wearable":{slot:SL[sl].s}}}},null,2));
+      rp.file("textures/items/"+key+".png",await png(itemIcon(128,sl)));
+      itd[key]={textures:"textures/items/"+key};lang.push("item."+full+"="+name);
+    }
+    rp.file("textures/item_texture.json",JSON.stringify({resource_pack_name:ns,texture_name:"atlas.items",texture_data:itd},null,2));
+    rp.file("texts/en_US.lang",lang.join("\n")+"\n");
+    const blob=await z.generateAsync({type:"blob",compression:"DEFLATE"});
+    const d=await claude.use("downloads");
+    if(!d){$("msg").textContent="ดาวน์โหลดไม่ได้ในหน้านี้ ลองเปิดจากลิงก์ที่แชร์";return}
+    await d.save({filename:ns+"_addon.zip",data:blob});logUse(L);
+    $("msg").textContent="บันทึกแล้ว (.mcaddon) · ในเกมใช้ /give @s "+L.map(s=>ns+":"+s).join(" , ");
+  }catch(e){$("msg").textContent="ผิดพลาด: "+(e&&e.message||e)}
+};
+setUI();
+</script>
+</body>
+</html>
