@@ -395,6 +395,9 @@ const vunit=a=>{const l=Math.hypot(...a);return l<1e-9?null:a.map(v=>v/l)};
 const rnd=v=>Math.round(v*1e4)/1e4||0;
 // Blockbench ไม่ได้เก็บจุดของหน้า mesh เรียงรอบรูป จึงต้องเรียงเองก่อน
 function sortPoly(P){
+  if(P.length===3)return vunit(vcross(vsub(P[1],P[0]),vsub(P[2],P[0])))?[0,1,2]:null;
+  if(P.length===4){const opp=(a,b,t,c)=>{const e=vsub(P[b],P[a]);return vdot(vcross(e,vsub(P[t],P[a])),vcross(e,vsub(P[c],P[a])))<0};
+    return opp(1,2,0,3)?[2,0,1,3]:opp(0,1,2,3)?[0,2,1,3]:[0,1,2,3]}
   const c=[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length),e1=vunit(vsub(P[0],c));let n=null;
   for(let i=1;i<P.length&&!n;i++)n=vunit(vcross(vsub(P[0],c),vsub(P[i],c)));
   if(!e1||!n)return null;const e2=vcross(n,e1);
@@ -892,13 +895,12 @@ let refSeg=null;
 $("rf").onchange=async e=>{const f=e.target.files[0];refSeg=f?await segRef(f,+$("rt").value):null;refFile=f||null;if(refSeg){const c=document.createElement("canvas");c.width=refSeg.width;c.height=refSeg.height;c.getContext("2d").putImageData(refSeg,0,0);$("cmpout").innerHTML="";c.style.cssText="width:110px";const p=document.createElement("p");p.className="h";p.textContent="ภาพอ้างอิงที่ตัดพื้นหลังแล้ว (ผิดให้ปรับความไว)";$("cmpout").append(p,c)}};
 let refFile=null;
 $("rt").onchange=async()=>{if(refFile)refSeg=await segRef(refFile,+$("rt").value)};
-function fitRef(){ // หามุมมองที่ตรงที่สุด แล้วลองลำดับหมุน ZYX/XYZ เทียบกับภาพอ้างอิง
+function fitRef(){ // หามุมมองที่ตรงที่สุด (ลำดับหมุนคงที่ ZYX ตาม Blockbench 5.2.4)
   const rs=SEGSZ(refSeg),gt=()=>tdata(tex),mk=()=>geoQuads(geoFor("g",slots()[0]));
   let best={score:-1};const q0=mk();
   for(const y of[0,30,-30,60,-60,90,-90,150,-150,180])for(const p of[0,-15,-30,15]){const r=cmp(rs,raster(q0,gt,y,p,SZ));if(r.score>best.score)best={y,p,...r}}
   let bo={ord:OPT.ord,score:best.score,r:best};const cur=OPT.ord;
-  for(const ord of["ZYX","XYZ"]){OPT.ord=ord;const r=cmp(rs,raster(mk(),gt,best.y,best.p,SZ));if(r.score>bo.score+.005)bo={ord,score:r.score,r}}
-  OPT.ord=bo.ord;return{best,bo,before:best.score}}
+    OPT.ord=bo.ord;return{best,bo,before:best.score}}
 function SEGSZ(id){const S=Math.max(id.width,id.height),c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d");g.putImageData(id,(S-id.width)>>1,(S-id.height)>>1);return g.getImageData(0,0,S,S)}
 $("cs").onclick=()=>{try{if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}runSelf()}catch(er){$("cmpout").textContent="ผิดพลาด: "+(er&&er.message||er)}};
 $("rc").onclick=()=>{try{if(!refSeg){$("cmpout").textContent="เลือกภาพอ้างอิงก่อน";return}if(!bb||!tex){$("cmpout").textContent="อัปโหลดไฟล์ .bbmodel ก่อน";return}
@@ -1891,6 +1893,70 @@ $("v_fix").onclick=async()=>{const f=last;$("v_out").innerHTML="";try{const st={
 const M={auto:"เลือกวิธีแปลงให้เอง",skin:"สกินผังมาตรฐานเป็นตัวละคร",head:"เฉพาะหัวและหมวก",relief:"รูปทั่วไปเป็นแผ่นนูน",tpl:"หัวแมว ใช้ PNG 5 ไฟล์",tpl1:"ต้นแบบผมยาวและหาง",tpl2:"ต้นแบบโบว์และมวยผม",tpl3:"หัว 9 ชิ้นตามไฟล์ owl_kiva ใช้กับ PNG ผัง UV เดียวกัน"},k=$("x_kind"),h=()=>$("x_modeh").textContent=(M[k.value]||"")+" · สร้างจาก PNG = UV ใหม่ ไม่ใช่การกู้คืน UV เดิม (อัปโหลด .bbmodel เพื่อใช้ UV เดิม)";k.addEventListener("change",h);h();
 for(const h of[...document.querySelectorAll(".c h2")].filter(h=>/แก้โมเดลด้วยสคริปต์/.test(h.textContent))){const d=adv();h.before(d);let n=h;do{const nx=n.nextElementSibling;d.appendChild(n);n=nx}while(n&&n.tagName!=="H2")}})();</script>
 <script>
+/* Native BBMODEL engine (แยกจาก Template) · format 4.10: group ฝังใน outliner ตาม wiki Blockbench */
+window.NativeBB=(()=>{
+const id=()=>uuid(),key=()=>Math.random().toString(36).slice(2,10),SIDES=["north","east","south","west","up","down"];
+const boxRects=(u,v,w,h,d)=>({east:[u,v+d,u+d,v+d+h],north:[u+d,v+d,u+d+w,v+d+h],west:[u+d+w,v+d,u+2*d+w,v+d+h],south:[u+2*d+w,v+d,u+2*d+2*w,v+d+h],up:[u+d+w,v+d,u+d,v],down:[u+d+2*w,v,u+d+w,v+d]});
+function create(name,tex){
+  const els=[],root=[];let mesh=false;
+  const add=(parent,node)=>(parent?parent.children:root).push(node);
+  const base=(o,type)=>({name:o.name||type,type,uuid:id(),origin:o.origin||[0,0,0],rotation:o.rotation||[0,0,0],color:0,export:true,visibility:true,locked:false});
+  return{
+    group(o,parent){const g={name:o.name,origin:o.origin||[0,0,0],rotation:o.rotation||[0,0,0],color:0,uuid:id(),export:true,mirror_uv:false,isOpen:true,locked:false,visibility:true,autouv:0,children:[]};add(parent,g);return g},
+    cube(o,parent){const uv=o.boxUV?boxRects(...o.boxUV,...o.size):o.uv,faces={};for(const s of SIDES)faces[s]=uv[s]?{uv:uv[s],texture:0}:{uv:[0,0,0,0],texture:null};
+      const e={...base(o,"cube"),box_uv:!!o.boxUV,autouv:0,from:o.from,to:o.to||o.from.map((v,i)=>Math.round((v+o.size[i])*1e4)/1e4),faces};
+      if(o.boxUV)e.uv_offset=o.boxUV;if(o.inflate)e.inflate=o.inflate;els.push(e);add(parent,e.uuid);return e},
+    mesh(o,parent){mesh=true;const ids=o.vertices.map(key),vertices={},faces={};o.vertices.forEach((p,i)=>vertices[ids[i]]=p);
+      for(const f of o.faces){const uv={};f.v.forEach((n,i)=>uv[ids[n]]=f.uv[i]);faces[key()]={uv,vertices:f.v.map(n=>ids[n]),texture:0}}
+      const e={...base(o,"mesh"),vertices,faces};els.push(e);add(parent,e.uuid);return e},
+    done(display){
+      if(mesh)els.forEach(e=>{if(e.type==="cube")e.box_uv=false});
+      const m={meta:{format_version:"4.10",model_format:mesh?"free":"bedrock",box_uv:!mesh&&els.every(e=>e.box_uv)},name,model_identifier:name,resolution:{width:tex.uw,height:tex.uh},elements:els,outliner:root,
+        textures:[{uuid:id(),id:"0",name:name+".png",width:tex.canvas.width,height:tex.canvas.height,uv_width:tex.uw,uv_height:tex.uh,particle:false,render_mode:"default",visible:true,internal:true,saved:false,source:tex.source||tex.canvas.toDataURL()}]};
+      if(display)m.display=display;const g=tex.canvas.getContext("2d"),kx=tex.canvas.width/tex.uw,ky=tex.canvas.height/tex.uh;
+      const seen=f=>{if(f.texture===null)return false;const q=Array.isArray(f.uv)?[f.uv.slice(0,2),f.uv.slice(2)]:Object.values(f.uv),X=q.map(a=>a[0]*kx),Y=q.map(a=>a[1]*ky),x=Math.floor(Math.min(...X)),y=Math.floor(Math.min(...Y)),w=Math.ceil(Math.max(...X))-x,h=Math.ceil(Math.max(...Y))-y;return w>0&&h>0&&g.getImageData(x,y,w,h).data.some((v,i)=>i%4===3&&v>0)};
+      const hidden=els.filter(e=>!Object.values(e.faces).some(seen));if(hidden.length)throw new Error("มองไม่เห็นเพราะเท็กซ์เจอร์โปร่งใส: "+hidden.map(e=>e.name).join(", "));
+      const bad=validate(m);if(bad.length)throw new Error("โมเดลไม่ผ่านการตรวจ: "+bad.join(", "));return m}}}
+function pngInfo(src){const b=atob(String(src).split(",")[1]?.slice(0,44)||"");if(b.slice(1,4)!=="PNG")return null;const n=i=>[0,1,2,3].reduce((v,j)=>v*256+b.charCodeAt(i+j),0);return{width:n(16),height:n(20)}}
+function validate(m){
+  const bad=[],E=new Map(m.elements.map(e=>[e.uuid,e])),seen=new Set(),W=m.resolution.width,H=m.resolution.height,inUV=([u,v])=>u>=0&&v>=0&&u<=W&&v<=H;
+  const walk=n=>{const u=typeof n==="string"?n:n.uuid;if(seen.has(u))bad.push("UUID ซ้ำ");seen.add(u);if(typeof n==="string"){if(!E.has(n))bad.push("outliner อ้างชิ้นที่ไม่มี")}else n.children.forEach(walk)};
+  m.outliner.forEach(walk);if(m.elements.some(e=>!seen.has(e.uuid)))bad.push("มีชิ้นหลุดจาก outliner");
+  for(const e of m.elements){if(e.type==="cube"&&e.from.some((v,i)=>v>e.to[i]))bad.push(e.name+": from>to");
+    for(const f of Object.values(e.faces)){if(f.texture!==null&&!m.textures[f.texture])bad.push(e.name+": ไม่มี texture");
+      const p=e.type==="cube"?[f.uv.slice(0,2),f.uv.slice(2)]:Object.values(f.uv);if(!p.every(inUV))bad.push(e.name+": UV เกินขอบ");
+      if(f.vertices&&(f.vertices.length<3||f.vertices.some(v=>!e.vertices[v])))bad.push(e.name+": vertex ผิด")}}
+  for(const t of m.textures){const p=pngInfo(t.source);if(!p)bad.push("texture ไม่ใช่ PNG");else if(p.width!==t.width||p.height!==t.height)bad.push("ขนาด texture ไม่ตรงกับไฟล์ PNG")}
+  for(const e of m.elements)if(e.type==="cube"&&e.box_uv){const r=boxRects(...e.uv_offset,...e.to.map((v,i)=>Math.floor(v-e.from[i]+1e-7)));if(SIDES.some(k=>String(r[k])!==String(e.faces[k].uv)))bad.push(e.name+": UV ไม่ตรงกับ box UV")}
+  return[...new Set(bad)]}
+/* [กลุ่ม, pivot, มุม from, กว้าง/สูง/ลึก, UV ชั้นใน, UV ชั้นนอก, inflate] · ด้านขวาของตัวละคร = +X */
+const parts=a=>[["head",[0,24,0],[-4,24,-4],[8,8,8],[0,0],[32,0],.5],["body",[0,24,0],[-4,12,-2],[8,12,4],[16,16],[16,32],.25],
+  ["rightArm",[5,22,0],[4,12,-2],[a,12,4],[40,16],[40,32],.25],["leftArm",[-5,22,0],[-4-a,12,-2],[a,12,4],[32,48],[48,48],.25],
+  ["rightLeg",[1.9,12,0],[-.1,0,-2],[4,12,4],[0,16],[0,32],.25],["leftLeg",[-1.9,12,0],[-3.9,0,-2],[4,12,4],[16,48],[0,48],.25]];
+function canvasOf(im){const c=document.createElement("canvas");c.width=im.width;c.height=im.height;c.getContext("2d").drawImage(im,0,0);return c}
+function analyze(im){
+  const W=im.width,no=why=>({type:"unknown",why});
+  if(W!==im.height||W%64)return no("ขนาดรูปไม่ใช่ผังสกิน Minecraft");
+  const k=W/64,d=canvasOf(im).getContext("2d").getImageData(0,0,W,W).data,on=(x,y)=>d[(y*W+x)*4+3]>20;
+  const frac=([a,b,c,e])=>{let n=0,t=0;for(let y=Math.min(b,e)*k;y<Math.max(b,e)*k;y++)for(let x=Math.min(a,c)*k;x<Math.max(a,c)*k;x++){t++;n+=on(x,y)}return n/t};
+  const arm=[[50,16,52,20],[54,20,56,32],[42,48,44,52],[46,52,48,64]].map(frac),slim=arm.every(v=>v<.02);
+  if(!slim&&!arm.every(v=>v>.98))return no("ไม่ตรงผังสกินมาตรฐาน (บริเวณแขนไม่ใช่ทั้ง Classic และ Slim)");
+  const P=parts(slim?3:4),used=new Uint8Array(W*W);
+  for(const p of P){if(Object.values(boxRects(...p[4],...p[3])).some(r=>frac(r)<.98))return no("ชั้นในของ "+p[0]+" ไม่ครบ ไม่ใช่สกินมาตรฐาน");
+    for(const uv of[p[4],p[5]])for(const[a,b,c,e]of Object.values(boxRects(...uv,...p[3])))for(let y=Math.min(b,e)*k;y<Math.max(b,e)*k;y++)used.fill(1,y*W+Math.min(a,c)*k,y*W+Math.max(a,c)*k)}
+  let out=0,free=0;for(let i=0;i<used.length;i++)if(!used[i]){free++;out+=d[i*4+3]>20}
+  if(out/free>.5)return no("พื้นที่นอกผังทึบ (อาจเป็นรูปภาพหรือโมเดล Custom)");
+  return{type:out/(W*W)>.005?"accessory":"standard",slim,frac}}
+function skin(im,name,source){
+  const a=analyze(im);if(a.type==="unknown")throw new Error(a.why);
+  const c=canvasOf(im),M=create(name,{canvas:c,uw:64,uh:64,source});
+  for(const[bone,origin,from,size,uv,over,inf]of parts(a.slim?3:4)){const g=M.group({name:bone,origin});
+    M.cube({name:bone,from,size,origin,boxUV:uv},g);
+    if(Object.values(boxRects(...over,...size)).some(r=>a.frac(r)>0))M.cube({name:bone+"_layer",from,size,origin,boxUV:over,inflate:inf},g)}
+  return M.done()}
+return{create,validate,analyze,skin}})();
+</script>
+<script>
 /* Template: เก็บโครง bbmodel (ไม่เก็บ PNG) + ลายเซ็นผัง UV/Alpha แล้วนำกลับมาใช้กับ PNG ใหม่ */
 (()=>{
 const orig=$("file").onchange,G=128;
@@ -1899,7 +1965,7 @@ const tx=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.tr
 const all=()=>tx("readonly",s=>s.getAll());
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)+s.length};
 const say=t=>$("msg").textContent=t;
-const exp=document.createElement("button");exp.type="button";exp.textContent="⬇️ ดาวน์โหลด .bbmodel";exp.hidden=true;$("file").after(exp);
+const exp=document.createElement("button");exp.type="button";exp.id="tplexp";exp.textContent="⬇️ ดาวน์โหลด .bbmodel";exp.hidden=true;$("file").after(exp);
 exp.onclick=()=>{const n=(bb.name||"model").replace(/[^\p{L}\p{M}\p{N}_-]/gu,"_");saveFile(n+".bbmodel",new Blob([JSON.stringify(bb)],{type:"application/json"})).catch(e=>say("บันทึกไม่ได้: "+e.message))};
 const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
 const sortQ=q=>{const c=[0,1].map(i=>q.reduce((s,p)=>s+p[i],0)/q.length);return q.slice().sort((a,b)=>Math.atan2(a[1]-c[1],a[0]-c[0])-Math.atan2(b[1]-c[1],b[0]-c[0]))};
@@ -1913,38 +1979,61 @@ function coverage(m,ti,uw,uh,h){
     g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()}
   const d=g.getImageData(0,0,G,h).data;return Uint8Array.from({length:G*h},(_,i)=>d[i*4+3]>127?1:0)}
 const outside=(a,c)=>{let n=0,o=0;a.forEach((v,i)=>{if(v){n++;if(!c[i])o++}});return n?o/n:1};
-async function save(m){
+async function save(m,label){
   const used=new Set();(m.elements||[]).forEach(e=>Object.values(e.faces||{}).forEach(f=>{if(typeof f.texture==="number")used.add(f.texture)}));
   if(used.size!==1)return"ไม่ได้บันทึกเป็น Template: รองรับเฉพาะโมเดลที่ใช้เท็กซ์เจอร์รูปเดียว";
   const ti=[...used][0],t=m.textures[ti],r=m.resolution||{},uw=t.uv_width||r.width||64,uh=t.uv_height||r.height||64,h=Math.round(G*uh/uw);
   const im=await load(t.source),a=alpha(im,h),c=coverage(m,ti,uw,uh,h);
   const model=JSON.parse(JSON.stringify(m));model.textures.forEach(x=>{delete x.source;x.path=x.relative_path=""});
-  const rec={id:hash(JSON.stringify([m.elements,m.outliner,m.groups])),name:m.name||t.name||"model",ti,uw,uh,h,mask:a,cover:c,out:outside(a,c),slim:uw===64&&uh===64?detectSlim(im):null,model};
+  const rec={id:gkey(m)+hash(a.join("")),name:label||m.name||"model",ti,uw,uh,h,mask:a,cover:c,out:outside(a,c),slim:uw===64&&uh===64?detectSlim(im):null,model};
   await tx("readwrite",s=>s.put(rec));list();return"บันทึกโครงเป็น Template แล้ว"}
 function score(t,im){
-  if(Math.abs(im.width/im.height-t.uw/t.uh)>.001)return 0;
-  if(t.slim!==null&&detectSlim(im)!==t.slim)return 0;
+  if(Math.abs(im.width/im.height-t.uw/t.uh)>.001)return"สัดส่วนรูปไม่ตรง";
+  if(t.slim!==null&&detectSlim(im)!==t.slim)return"แขน Classic/Slim ไม่ตรง";
   const a=alpha(im,t.h);let I=0,U=0,n=0;a.forEach((v,i)=>{I+=v&t.mask[i];U+=v|t.mask[i];n+=v});
-  if(n>.98*a.length)return 0; /* ทึบทั้งรูป: แยกผัง UV ไม่ได้ */
-  if(outside(a,t.cover)>t.out+.02)return 0;
-  return U?I/U:0}
-async function apply(f){
-  exp.hidden=true;$("dl").disabled=true;say("กำลังค้นหา Template ...");
-  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}),im=await load(url);
-  const hit=(await all()).map(t=>({t,s:score(t,im)})).filter(x=>x.s>=.92).sort((a,b)=>b.s-a.s);
-  if(!hit.length)return say("ไม่พบโครงสร้างที่รองรับ PNG นี้ — อัปโหลด .bbmodel ของโมเดลนี้หนึ่งครั้งเพื่อบันทึกเป็น Template ใหม่");
-  if(hit[1]&&hit[0].s-hit[1].s<.02)return say("พบหลาย Template ที่ใกล้กันมาก ("+hit.map(x=>x.t.name).join(", ")+") จึงไม่เลือกให้เอง — ลบตัวที่ไม่ใช้ใน Advanced Tools");
-  const t=hit[0].t,m=JSON.parse(JSON.stringify(t.model)),x=m.textures[t.ti];
+  if(n>.98*a.length)return"รูปทึบเกือบทั้งหมด แยกผัง UV ไม่ได้";
+  if(outside(a,t.cover)>t.out+.002)return"มีลายอยู่นอกผัง UV (อาจมีชิ้นส่วนเพิ่ม)";
+  const fx=G/t.uw,fy=t.h/t.uh;
+  for(const e of t.model.elements||[])for(const f of Object.values(e.faces||{})){
+    if(f.texture!==t.ti||!f.uv)continue;
+    const p=Array.isArray(f.uv)?[[f.uv[0],f.uv[1]],[f.uv[2],f.uv[3]]]:Object.values(f.uv),X=p.map(q=>q[0]*fx),Y=p.map(q=>q[1]*fy);
+    let r=0,v=0,c=0;for(let y=Math.max(0,Math.floor(Math.min(...Y)));y<Math.min(t.h,Math.ceil(Math.max(...Y)));y++)for(let x=Math.max(0,Math.floor(Math.min(...X)));x<Math.min(G,Math.ceil(Math.max(...X)));x++){r+=t.mask[y*G+x];v+=a[y*G+x];c++}
+    if(!c)continue;r/=c;v/=c;
+    if(Math.abs(r-v)>.35||(r>.05&&v<.01)||(r<.01&&v>.05))return"ลายบนบางชิ้นส่วนไม่ตรง ("+(e.name||"ชิ้น")+")"}
+  return U&&I/U>=.95?I/U:"รูปทรงส่วนโปร่งใสต่างกัน"}
+const gkey=m=>hash(JSON.stringify([m.elements,m.outliner,m.groups]));
+const pick=document.createElement("div");exp.after(pick);
+function clear(){const r=$("uvrep");if(r)r.hidden=true;bb=null;bbOrig="";bbImgs=[];img=null;bakeCache.clear();pick.textContent="";exp.hidden=true;$("dl").disabled=true;
+  ["tplw","chk","jt"].forEach(i=>$(i).hidden=true);$("cube").innerHTML="";const c=$("cv");c.getContext("2d").clearRect(0,0,c.width,c.height)}
+function use(t,url,im,s){
+  clear();const m=JSON.parse(JSON.stringify(t.model)),x=m.textures[t.ti];
   x.source=url;x.width=im.width;x.height=im.height;x.internal=true;
-  bb=m;bbOrig=JSON.stringify(m);bbImgs=[];bbImgs[t.ti]=im;img=im;bakeCache.clear();
-  note="ใช้ Template: "+t.name+" (ตรง "+Math.round(hit[0].s*100)+"%)";$("tplw").hidden=false;build();exp.hidden=false}
+  bb=m;bbOrig=JSON.stringify(m);bbImgs[t.ti]=im;img=im;
+  note="ใช้ Template: "+t.name+" · "+m.elements.length+" ชิ้น (ผัง UV ตรง "+Math.round(s*100)+"%)";$("tplw").hidden=false;build();exp.hidden=false}
+function offer(im,name,quiet,url){
+  const c=fixLegacySkin(im),a=NativeBB.analyze(c);
+  if(a.type==="unknown")return quiet||say($("msg").textContent+" · สร้างจาก PNG ไม่ได้: "+a.why);
+  const b=document.createElement("button");b.type="button";b.id="nativeBtn";
+  b.textContent="สร้างโครงสกินมาตรฐาน "+(a.slim?"Slim":"Classic")+(a.type==="accessory"?" (ไม่รวมชิ้นเสริมนอกผัง)":"");
+  b.onclick=()=>{try{const m=NativeBB.skin(c,name,im.width===im.height&&url.split(",")[1].startsWith("iVBORw0KGgo")?"data:image/png;base64,"+url.split(",")[1]:undefined);clear();bb=m;bbOrig=JSON.stringify(m);bbImgs=[c];img=c;note="สร้างใหม่จากผังสกินมาตรฐาน ไม่ได้เทียบกับโมเดลต้นฉบับ";build();exp.hidden=false}catch(e){say("ผิดพลาด: "+e.message)}};
+  pick.append(b)}
+async function apply(f){
+  clear();say("กำลังค้นหา Template ...");
+  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}),im=await load(url);
+  const res=(await all()).map(t=>({t,s:score(t,im)})),hit=res.filter(x=>typeof x.s==="number").sort((a,b)=>b.s-a.s);
+  const name=f.name.replace(/\.[^.]+$/,"");
+  if(!hit.length)return void(say("ไม่พบ Template ที่รองรับ PNG นี้ — อัปโหลด .bbmodel ของโมเดลนี้หนึ่งครั้งเพื่อเพิ่ม Template "+res.slice(0,3).map(x=>"["+x.t.name+": "+x.s+"]").join(" ")),offer(im,name,0,url));
+  const k=gkey(hit[0].t.model),rival=hit.filter(x=>gkey(x.t.model)!==k&&hit[0].s-x.s<.02);
+  if(!rival.length){use(hit[0].t,url,im,hit[0].s);return offer(im,name,1,url)}
+  say("PNG นี้เข้าได้กับหลายโมเดลที่ผัง UV เหมือนกัน เลือกโมเดลที่ถูกต้อง");
+  for(const{t,s}of[hit[0],...rival]){const b=document.createElement("button");b.type="button";b.textContent=t.name+" ("+t.model.elements.length+" ชิ้น)";b.onclick=()=>use(t,url,im,s);pick.append(b)}}
 $("file").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;exp.hidden=true;
+  const f=e.target.files[0];if(!f)return;exp.hidden=true;pick.textContent="";
   const isImg=/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name);
   try{
     if(mode==="bb"&&isImg)return await apply(f);
     await orig(e);
-    if(mode==="bb"){const m=JSON.parse((await f.text()).replace(/^\uFEFF/,""));if(JSON.stringify(m)===bbOrig){const r=await save(m);say($("msg").textContent+" · "+r);exp.hidden=false}}
+    if(mode==="bb"){const m=JSON.parse((await f.text()).replace(/^\uFEFF/,""));if(JSON.stringify(m)===bbOrig){const r=await save(m,f.name.replace(/\.[^.]+$/,""));say($("msg").textContent+" · "+r);exp.hidden=false}}
   }catch(er){say("ผิดพลาด: "+er.message);$("dl").disabled=true}
 };
 const box=document.createElement("div");$("x_adv").append(box);
@@ -1954,6 +2043,225 @@ async function list(){
     b.onclick=async()=>{await tx("readwrite",s=>s.delete(t.id));list()};d.append(t.name+" ("+t.uw+"×"+t.uh+") ",b);box.append(d)}}
 list().catch(()=>box.textContent="เบราว์เซอร์นี้เก็บ Template ไม่ได้");
 window.tplTest={save,apply,all};
+})();
+</script>
+<script>
+/* ตรวจ UV อัตโนมัติ · พอร์ตจาก Blockbench js/outliner/types/cube.js (master): CubeFace.UVToLocal, adjustFromAndToForInflateAndStretch และ box UV updateUV (5.2.4) */
+(()=>{
+const DIR=[["north","F"],["south","B"],["east","R"],["west","L"],["up","T"],["down","D"]];
+/* [แกนขวาจอ, แกนบนจอ] มองจากนอกผิว · บน/ล่างมองจากฝั่งหน้าตัวละคร */
+const VIEW={north:[[-1,0,0],[0,1,0]],south:[[1,0,0],[0,1,0]],east:[[0,0,-1],[0,1,0]],west:[[0,0,1],[0,1,0]],up:[[-1,0,0],[0,0,1]],down:[[-1,0,0],[0,0,-1]]};
+function grow(c){const s=c.stretch||[1,1,1],i=c.inflate||0,a=[],b=[];for(let k=0;k<3;k++){const h=(c.to[k]-c.from[k])/2,m=c.from[k]+h;a[k]=m-(h+i)*s[k];b[k]=m+(h+i)*s[k]}return[a,b]}
+function toLocal(c,dir,rot,x,y){for(let i=0;i<rot;i+=90)[x,y]=[1-y,x];const[a,b]=grow(c),L=(p,q,t)=>p+(q-p)*t;
+  switch(dir){case"east":return[b[0],L(b[1],a[1],y),L(b[2],a[2],x)];case"west":return[a[0],L(b[1],a[1],y),L(a[2],b[2],x)];case"up":return[L(a[0],b[0],x),b[1],L(a[2],b[2],y)];
+  case"down":return[L(a[0],b[0],x),a[1],L(b[2],a[2],y)];case"south":return[L(a[0],b[0],x),L(b[1],a[1],y),b[2]];default:return[L(b[0],a[0],x),L(b[1],a[1],y),a[2]]}}
+function boxRef(c){const[w,h,d]=c.to.map((v,i)=>Math.floor(v-c.from[i]+1e-7)),[u,v]=c.uv_offset||[0,0];
+  const L=[["east",0,d,d,h],["west",d+w,d,d,h],["up",d+w,d,-w,-d],["down",d+2*w,0,-w,d],["south",2*d+w,d,w,h],["north",d,d,w,h]];
+  if(c.mirror_uv){L.forEach(f=>{f[1]+=f[3];f[3]*=-1});const e=L[0].slice(1),x=L[1].slice(1);L[0].splice(1,4,...x);L[1].splice(1,4,...e)}
+  return Object.fromEntries(L.map(([n,x,y,sx,sy])=>[n,[u+x,v+y,u+x+sx,v+y+sy]]))}
+function tile(c,dir,uv,rot,T,box){
+  if(box){uv=uv.slice();for(let i=0;i<2;i++){const m=uv[i]>uv[i+2]?-1/64:1/64;uv[i]+=m;uv[i+2]-=m}}
+  const[R,U]=VIEW[dir],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],P=[[0,0],[1,0],[0,1],[1,1]].map(([x,y])=>toLocal(c,dir,rot,x,y)),r=P.map(p=>dot(p,R)),t=P.map(p=>dot(p,U));
+  const W=Math.max(1,Math.round((Math.max(...r)-Math.min(...r))*4)),H=Math.max(1,Math.round((Math.max(...t)-Math.min(...t))*4)),out=new ImageData(W,H);
+  const a=[r[1]-r[0],t[1]-t[0]],b=[r[2]-r[0],t[2]-t[0]],A=a[0]**2+a[1]**2||1,B=b[0]**2+b[1]**2||1;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=[Math.min(...r)+(i+.5)/4-r[0],Math.max(...t)-(j+.5)/4-t[0]],x=(q[0]*a[0]+q[1]*a[1])/A,y=(q[0]*b[0]+q[1]*b[1])/B;
+    const tx=Math.floor((uv[0]+x*(uv[2]-uv[0]))*T.kx),ty=Math.floor((uv[1]+y*(uv[3]-uv[1]))*T.ky),o=(j*W+i)*4;
+    out.data.set(tx>=0&&ty>=0&&tx<T.w&&ty<T.h?T.d.subarray((ty*T.w+tx)*4,(ty*T.w+tx)*4+4):[255,0,255,255],o)}
+  return out}
+async function run(text){
+  const m=JSON.parse(text),issues=[],rows=[],tiles=[],marks=[];let fail=0,simFail=0,simN=0,faces=0,broken=0;
+  const bad=s=>{fail++;issues.push("✗ "+s)},res=m.resolution||{width:16,height:16};
+  const tex=await Promise.all((m.textures||[]).map(async(t,i)=>{
+    if(!String(t.source).startsWith("data:image/png;base64,")){bad("texture "+i+": ไม่มี PNG ฝังในไฟล์");return null}
+    const im=await load(t.source).catch(()=>null);if(!im){bad("texture "+i+": PNG ที่ฝังเสียหาย อ่านไม่ได้");return null}const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
+    const d=g.getImageData(0,0,im.width,im.height).data,free=["free","image","optifine_entity","optifine_part"].includes(m.meta.model_format),uw=(free&&t.uv_width)||res.width,uh=(free&&t.uv_height)||res.height;
+    if(t.width&&(t.width!==im.width||t.height!==im.height))bad("texture "+i+": ขนาดในไฟล์ "+t.width+"×"+t.height+" ไม่ตรง PNG "+im.width+"×"+im.height);
+    if(!d.some((v,k)=>k%4===3&&v))bad("texture "+i+": โปร่งใสทั้งรูป");
+    return{im,d,w:im.width,h:im.height,uw,uh,kx:im.width/uw,ky:im.height/uh}}));
+  const cubes=(m.elements||[]).filter(e=>!e.type||e.type==="cube"),meshes=(m.elements||[]).length-cubes.length;
+  for(const e of cubes){const ref=(e.box_uv??m.meta.box_uv)?boxRef(e):null,row={name:e.name,cells:{}};rows.push(row);
+    for(const[dir,L]of DIR){const f=(e.faces||{})[dir],at=e.name+" "+L+": ";marks.push({e,row,dir,L,s:issues.length});
+      if(f&&f.rotation&&![0,90,180,270].includes(((f.rotation%360)+360)%360))bad(at+"มุมหมุน "+f.rotation+" ไม่ใช่ทวีคูณของ 90");
+      if(f&&f.uv&&!ref&&(f.uv[0]>f.uv[2]||f.uv[1]>f.uv[3]))issues.push("! "+at+"UV กลับด้าน (ตรวจว่าตั้งใจหรือไม่)");
+      if(!f||f.texture===null||f.texture===undefined||f.texture===false){issues.push("! "+at+"ไม่ได้ใส่ texture");continue}
+      const T=tex[typeof f.texture==="number"?f.texture:(m.textures||[]).findIndex(t=>t.uuid===f.texture)];
+      if(!T){broken++;bad(at+"อ้าง texture ที่ใช้ไม่ได้");continue}
+      const uv=f.uv||(ref&&ref[dir]),before=fail,[ga,gb]=grow(e),ax=dir==="east"||dir==="west"?0:dir==="up"||dir==="down"?1:2;
+      if([0,1,2].some(k=>k!==ax&&gb[k]===ga[k])){issues.push("! "+at+"หน้าไม่มีพื้นที่ (ชิ้นแบน) ข้าม");continue}faces++;
+      if(ref&&(ref[dir][0]===ref[dir][2]||ref[dir][1]===ref[dir][3])){faces--;issues.push("! "+at+"Box UV ปัดขนาดที่น้อยกว่า 1 เป็น 0 หน้านี้ไม่มีลายให้ตรวจ");continue}
+      if(!uv||uv.length!==4||uv[0]===uv[2]||uv[1]===uv[3]){broken++;bad(at+"UV ว่างหรือพื้นที่เป็นศูนย์");continue}
+      const out=a=>a.some((v,i)=>v<0||v>(i%2?T.uh:T.uw));
+      if(out(uv))bad(at+"UV นอกขอบ texture");
+      if(ref&&out(ref[dir])&&String(ref[dir])!==String(uv))bad(at+"Box UV (uv_offset) ที่ Blockbench จะใช้ อยู่นอกขอบ texture");
+      if(ref&&f.rotation)bad(at+"ชิ้น Box UV แต่มี rotation "+f.rotation);
+      if(ref&&String(uv)!==String(ref[dir])){const s=a=>String([Math.min(a[0],a[2]),Math.min(a[1],a[3]),Math.max(a[0],a[2]),Math.max(a[1],a[3])]);bad(at+(s(uv)===s(ref[dir])?"กลับด้าน":"พิกัดไม่ตรงสูตร Box UV"))}
+      /* box_uv: Blockbench คำนวณ UV ใหม่จาก uv_offset ตอนเปิด ภาพที่เห็นจริงจึงมาจากสูตร ไม่ใช่ uv ในไฟล์ */
+      const a=tile(e,dir,ref?ref[dir]:uv,f.rotation||0,T,!!ref),b=ref&&tile(e,dir,uv,f.rotation||0,T,!!ref);
+      if(!a.data.some((v,k)=>k%4===3&&v))e.inflate>0?issues.push("! "+at+"ชั้นนอกโปร่งใส"):[0,1,2].some(k=>e.to[k]===e.from[k])?issues.push("! "+at+"ด้านนี้ของแผ่นแบนโปร่งใสทั้งหน้า (จะมองไม่เห็นจากด้านนี้)"):(broken++,bad(at+"พื้นที่ texture โปร่งใส"));
+      if(b){simN++;const std=f.rotation?tile(e,dir,ref[dir],0,T,true):a,ne=q=>a.data.length!==q.data.length||a.data.some((v,k)=>v!==q.data[k]);if(ne(b)||ne(std))simFail++;marks.at(-1).sim=ne(b)||ne(std)?"FAIL":"PASS"}
+      row.cells[dir]={a,b,bad:fail>before};tiles.push({cube:e.name,dir,a})}}
+  const end=issues.length,cubeRep=cubes.map(e=>({name:e.name,part:part(e),inflate:e.inflate||0,from:e.from,to:e.to,faces:[]}));
+    marks.forEach((k,n)=>{const own=issues.slice(k.s,marks[n+1]?marks[n+1].s:end),q=k.row.cells[k.dir],f=(k.e.faces||{})[k.dir]||{};
+      cubeRep[cubes.indexOf(k.e)].faces.push({face:FULL[k.L],status:own.some(x=>x[0]==="✗")?"FAIL":!q?"NOT TESTED":own.length?"WARNING":"PASS",simulation:k.sim||"NOT TESTED",uv:f.uv||null,rotation:f.rotation||0,texture:f.texture??null,messages:own.map(x=>x.slice(2)),image:q?url(q.a):null})});
+    const meshRep=[],uses=(m.textures||[]).map(()=>0),tid=v=>typeof v==="number"?v:(m.textures||[]).findIndex(t=>t.uuid===v);
+    for(const e of cubes)for(const f of Object.values(e.faces||{}))if(f.texture!=null&&f.texture!==false)uses[tid(f.texture)]++;
+    for(const e of(m.elements||[]).filter(e=>e.type==="mesh")){const M={name:e.name,uuid:e.uuid,origin:e.origin,rotation:e.rotation,faces:[]};meshRep.push(M);
+      for(const[id,f]of Object.entries(e.faces||{})){const keys=f.vertices||[],P=keys.map(k=>e.vertices?.[k]),U=keys.map(k=>f.uv?.[k]),err=[],warn=[];let image=null,status="";
+        const ti=f.texture==null||f.texture===false?-1:tid(f.texture),T=tex[ti];if(uses[ti]!==undefined)uses[ti]++;
+        const ok=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
+        if(keys.length<3)warn.push("จุดน้อยกว่า 3 ไม่มีพื้นผิว");
+        else if(!P.every(p=>ok(p,3)))err.push("อ้าง Vertex ที่ไม่มีหรือพิกัดเสีย");
+        else if(f.texture==null||f.texture===false)status="NOT TESTED",warn.push("ไม่ได้ใส่ texture");
+        else if(!T)err.push("อ้าง texture ที่ใช้ไม่ได้");
+        else if(!U.every(u=>ok(u,2)))err.push("UV ของ Vertex ขาดหรือเสีย");
+        else{if(U.some(u=>u[0]<-1e-4||u[1]<-1e-4||u[0]>T.uw+1e-4||u[1]>T.uh+1e-4))err.push("UV นอกขอบ texture");
+          if(keys.length>4)warn.push("Polygon เกิน 4 จุด แบ่งแบบ fan");
+          const o=order(P),q=raster(o.map(i=>P[i]),o.map(i=>U[i]),T);
+          if(!q)status="NOT TESTED",warn.push("พื้นที่ Geometry เป็นศูนย์");
+          else{image=url(q.img);if(!q.opaque)warn.push("พื้นที่ texture โปร่งใสทั้งหน้า")}
+          if(Math.abs(area2(o.map(i=>U[i])))<1e-6)warn.push("พื้นที่ UV เป็นศูนย์ (ดึงสีจากเส้นหรือจุดเดียว)")}
+        status=err.length?"FAIL":status||(warn.length?"WARNING":"PASS");faces++;
+        err.forEach(x=>bad(e.name+" "+id+": "+x));
+        M.faces.push({face:id,status,simulation:"NOT TESTED",vertices:Object.fromEntries(keys.map((k,i)=>[k,P[i]])),uv:f.uv||null,uvArea:U.every(u=>ok(u,2))?Math.abs(area2(order(P.every(p=>ok(p,3))?P:[]).map(i=>U[i])))/2:null,texture:f.texture??null,messages:[...err,...warn],image})}}
+    const textureRep=(m.textures||[]).map((t,i)=>{const T=tex[i],msg=[];if(!T)msg.push("ไม่มีข้อมูลภาพหรืออ่านไม่ได้");else{if(t.width&&(t.width!==T.w||t.height!==T.h))msg.push("ขนาดที่บันทึกไม่ตรงภาพจริง");if(!uses[i])msg.push("ไม่มี Face ใช้งาน")}
+      return{index:i,id:t.id??null,uuid:t.uuid??null,name:t.name,size:T?T.w+"×"+T.h:null,uvSize:T?T.uw+"×"+T.uh:null,faces:uses[i],status:!T||msg[0]==="ขนาดที่บันทึกไม่ตรงภาพจริง"?"FAIL":msg.length?"WARNING":"PASS",messages:msg}});
+    if(m.outliner){const seen=new Set,walk=n=>{if(typeof n==="string")seen.add(n);else(n.children||[]).forEach(walk)};m.outliner.forEach(walk);const ids=new Set((m.elements||[]).map(e=>e.uuid));
+      for(const u of seen)if(!ids.has(u))bad("Outliner อ้าง element ที่ไม่มี: "+u);for(const e of m.elements||[])if(!seen.has(e.uuid))issues.push("! "+e.name+": ไม่อยู่ใน Outliner")}
+    const sc=scene(m,tex),topo=(m.elements||[]).filter(e=>e.type==="mesh").map(topology);
+    for(const t of topo)if(t.closed&&(!t.consistentWinding||t.outward!==t.faces))issues.push("! "+t.name+": ทิศของหน้า mesh ไม่สอดคล้อง (หันออก "+t.outward+"/"+t.faces+")");
+    const sl=tex[0]&&NativeBB.analyze(tex[0].im).slim,ws=[];
+    for(const n of["rightArm","leftArm"]){const e=cubes.find(e=>e.name===n);if(!e)continue;const w=Math.round(e.to[0]-e.from[0]),v=w===3?"Slim":w===4?"Classic":"กว้าง "+w;ws.push(v);if(sl!==undefined&&sl!==(w===3))bad(n+": แขนในโมเดลเป็น "+v+" แต่ texture เป็น "+(sl?"Slim":"Classic"))}
+    if(new Set(ws).size>1)issues.push("! แขนซ้ายขวากว้างไม่เท่ากัน ("+ws.join(" / ")+")");
+    const variant=[...new Set(ws)].join(" / ");
+    if(!faces)bad("ไม่มี Face ให้ตรวจ");
+  const r={static:fail?"FAIL":"PASS",sim:simFail||broken?"FAIL":simN?"PASS":"NOT TESTED",real:"NOT TESTED",faces,simN,simFail,broken,meshes,variant,issues,tiles};
+  r.transforms=sc.info;r.topology=topo;r.views=views(sc.tris);r.cubes=cubeRep;r.meshList=meshRep;r.textures=textureRep;r.meshCounts={PASS:0,FAIL:0,WARNING:0,"NOT TESTED":0};meshRep.forEach(c=>c.faces.forEach(f=>r.meshCounts[f.status]++));r.counts={PASS:0,FAIL:0,WARNING:0,"NOT TESTED":0};cubeRep.forEach(c=>c.faces.forEach(f=>r.counts[f.status]++));
+    r.missingParts=PARTS.filter(p=>!cubeRep.some(c=>c.part===p));r.summary="Static "+r.static+" · จำลอง "+r.sim+" · Blockbench จริง NOT TESTED";r.canvas=draw(r,rows.slice(0,200));return r}
+function draw(r,rows){
+  const c=document.createElement("canvas");c.width=546;c.height=96+rows.length*56;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+  g.fillStyle="#181a20";g.fillRect(0,0,c.width,c.height);g.fillStyle="#fff";g.font="13px sans-serif";
+  g.fillText("Static "+r.static+" ("+r.faces+" faces) "+r.variant,8,18);g.fillText("Rendering simulation "+r.sim+" (ต่าง "+r.simFail+"/"+r.simN+(r.broken?" · เรนเดอร์ไม่ได้ "+r.broken:"")+")"+(r.meshes?" · Mesh "+r.meshes+": ดูรายการด้านล่าง":""),8,36);
+  g.fillText("Real Blockbench test: NOT TESTED",8,54);g.fillText("แต่ละคู่ (Box UV): ซ้าย = ภาพที่ Blockbench แสดง · ขวา = UV ที่เขียนในไฟล์",8,72);
+  const put=(d,x,y,L)=>{const t=document.createElement("canvas");t.width=d.width;t.height=d.height;t.getContext("2d").putImageData(d,0,0);const s=Math.min(1,32/d.width,48/d.height);
+    g.drawImage(t,x,y,d.width*s,d.height*s);g.fillStyle="#000";g.fillText(L,x+d.width*s/2-3,y+d.height*s/2+5);g.fillStyle="#fff";g.fillText(L,x+d.width*s/2-4,y+d.height*s/2+4)};
+  DIR.forEach(([,L],i)=>g.fillText(L,100+i*74,90));
+  rows.forEach((row,j)=>{const y=98+j*56;g.fillText(String(row.name).slice(0,12),6,y+20);DIR.forEach(([d,L],i)=>{const q=row.cells[d],x=78+i*74;if(!q)return;put(q.a,x,y,L);if(q.b)put(q.b,x+36,y,L);if(q.bad){g.strokeStyle="#f44";g.strokeRect(x-2,y-2,70,52)}})});
+  return c}
+const FULL={F:"Front",B:"Back",R:"Right",L:"Left",T:"Top",D:"Bottom"};
+const PARTS=["Head","Body","Right Arm","Left Arm","Right Leg","Left Leg"].flatMap(p=>[p,p+" Layer"]);
+function part(e){const n=String(e.name).toLowerCase().replace(/[^a-z]/g,""),side=n.startsWith("right")?"Right ":n.startsWith("left")?"Left ":"";
+  const p=/arm|sleeve/.test(n)?side+"Arm":/leg|pant/.test(n)?side+"Leg":/head|hat/.test(n)?"Head":/body|jacket/.test(n)?"Body":"";
+  if(!PARTS.includes(p))return"อื่น ๆ";return p+(/hat|layer|jacket|sleeve|pants|overlay/.test(n)||e.inflate>0?" Layer":"")}
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>{const l=Math.hypot(...a);return l?a.map(v=>v/l):a};
+const area2=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0);
+/* ลำดับจุดของ quad กันเส้นไขว้ (แนวเดียวกับ MeshFace.getSortedVertices ของ Blockbench) */
+function order(P){const all=P.map((_,i)=>i);if(P.length!==4)return all;const opp=(a,b,t,c)=>{const e=sub(P[b],P[a]);return dot(cross(e,sub(P[t],P[a])),cross(e,sub(P[c],P[a])))<0};
+  return opp(1,2,0,3)?[2,0,1,3]:opp(0,1,2,3)?[0,2,1,3]:all}
+function raster(P,U,T){let n=[0,0,0];P.forEach((a,i)=>{const c=cross(a,P[(i+1)%P.length]);n=n.map((v,k)=>v+c[k])});if(Math.hypot(...n)<1e-6)return null;n=unit(n);
+  const ref=Math.abs(n[1])>.99?[0,0,n[1]>0?-1:1]:[0,1,0],up=unit(sub(ref,n.map(v=>v*dot(ref,n)))),right=cross(up,n),Q=P.map(p=>[dot(p,right),-dot(p,up)]);
+  const x0=Math.min(...Q.map(q=>q[0])),y0=Math.min(...Q.map(q=>q[1])),w=Math.max(...Q.map(q=>q[0]))-x0,h=Math.max(...Q.map(q=>q[1]))-y0,k=Math.min(8,96/Math.max(w,h)),W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k)),img=new ImageData(W,H);let opaque=0;
+  for(let t=1;t<Q.length-1;t++){const[a,b,c]=[0,t,t+1].map(i=>Q[i]),den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(!den)continue;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=x0+(i+.5)/k,y=y0+(j+.5)/k,l=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/den,q=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/den,z=1-l-q;if(l<-1e-6||q<-1e-6||z<-1e-6)continue;
+      const[tx,ty]=[0,1].map(d=>Math.min((d?T.h:T.w)-1,Math.max(0,Math.floor((l*U[0][d]+q*U[t][d]+z*U[t+1][d])*(d?T.ky:T.kx))))),o=(ty*T.w+tx)*4;img.data.set(T.d.subarray(o,o+4),(j*W+i)*4);if(T.d[o+3])opaque++}}
+  return{img,opaque}}
+const NORM={north:[0,0,-1],south:[0,0,1],east:[1,0,0],west:[-1,0,0]},VN={north:"Front",south:"Back",east:"Right",west:"Left"};
+/* หมุน X→Y→Z (เมทริกซ์ ZYX) = ค่า euler_order เริ่มต้นใน Blockbench 5.2.4 (io/format.ts) */
+function turn(p,r,o){const v=sub(p,o);[0,1,2].forEach(k=>{const a=(r?.[k]||0)*Math.PI/180,i=(k+1)%3,j=(k+2)%3,x=v[i],y=v[j];v[i]=x*Math.cos(a)-y*Math.sin(a);v[j]=x*Math.sin(a)+y*Math.cos(a)});return v.map((x,k)=>x+o[k])}
+function scene(m,tex){const chains=new Map,walk=(n,c)=>{if(typeof n==="string")return chains.set(n,c);const g={...n,...(m.groups||[]).find(x=>x.uuid===n.uuid)};(n.children||[]).forEach(k=>walk(k,[g,...c]))};(m.outliner||[]).forEach(n=>walk(n,[]));
+  const tris=[],info=[],O=[0,0,0],tid=v=>typeof v==="number"?v:(m.textures||[]).findIndex(t=>t.uuid===v);
+  for(const e of m.elements||[]){const mesh=e.type==="mesh";if(e.type&&e.type!=="cube"&&!mesh)continue;const chain=chains.get(e.uuid)||[],o=e.origin||O,pts=[];
+    const rs=!mesh&&e.rescale===true?(e.rotation||O).map(a=>{a=Math.abs(a);return 1/Math.cos((a>45?90-a:a)*Math.PI/180)}):null;
+    const world=p=>{if(rs)p=p.map((v,k)=>o[k]+(v-o[k])*rs[(k+1)%3]*rs[(k+2)%3]);p=mesh?turn(p.map((v,k)=>v+o[k]),e.rotation,o):turn(p,e.rotation,o);for(const g of chain)p=turn(p,g.rotation,g.origin||O);pts.push(p);return p};
+    for(const[key,f]of Object.entries(e.faces||{})){const T=f.texture==null||f.texture===false?null:tex[tid(f.texture)];let P,U;
+      if(mesh){const ks=f.vertices.filter(k=>e.vertices[k]);if(ks.length<3)continue;const o2=order(ks.map(k=>e.vertices[k]));P=o2.map(i=>world(e.vertices[ks[i]]));U=o2.map(i=>f.uv?.[ks[i]])}
+      else{const u=(e.box_uv??m.meta.box_uv)?boxRef(e)[key]:f.uv;if(!u)continue;const c=[[0,0],[1,0],[1,1],[0,1]];P=c.map(([x,y])=>world(toLocal(e,key,f.rotation||0,x,y)));U=c.map(([x,y])=>[u[0]+x*(u[2]-u[0]),u[1]+y*(u[3]-u[1])])}
+      if(T&&U.every(Boolean))for(let t=1;t<P.length-1;t++)tris.push({P:[P[0],P[t],P[t+1]],U:[U[0],U[t],U[t+1]],T})}
+    const lim=f=>[0,1,2].map(k=>+f(...pts.map(p=>p[k])).toFixed(3)),axes=[e.rotation,...chain.map(g=>g.rotation)].flatMap(r=>r||[]).filter(Boolean).length;
+    info.push({name:e.name,type:mesh?"mesh":"cube",origin:o,rotation:e.rotation||O,parents:chain.map(g=>({name:g.name,origin:g.origin||O,rotation:g.rotation||O})),globalMin:pts.length?lim(Math.min):null,globalMax:pts.length?lim(Math.max):null,axisOrderMatters:axes>1})}
+  return{tris,info}}
+/* ภาพฉายตรง ไม่มีแสงเงา วาดสองด้าน ตัดพิกเซล alpha = 0 */
+function views(tris){if(!tris.length)return[];const all=tris.flatMap(t=>t.P);return Object.keys(NORM).map(d=>{const[R,U]=VIEW[d],xs=all.map(p=>dot(p,R)),ys=all.map(p=>dot(p,U)),x0=Math.min(...xs),y1=Math.max(...ys),k=320/Math.max(Math.max(...xs)-x0,y1-Math.min(...ys),1),W=Math.ceil((Math.max(...xs)-x0)*k)||1,H=Math.ceil((y1-Math.min(...ys))*k)||1,img=new ImageData(W,H),z=new Float64Array(W*H).fill(-1e9);
+  for(const t of tris){const[a,b,c]=t.P.map(p=>[(dot(p,R)-x0)*k,(y1-dot(p,U))*k,dot(p,NORM[d])]),den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-9)continue;
+    for(let j=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));j<Math.min(H,Math.ceil(Math.max(a[1],b[1],c[1])));j++)for(let i=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));i<Math.min(W,Math.ceil(Math.max(a[0],b[0],c[0])));i++){
+      const x=i+.5,y=j+.5,l=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/den,q=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/den,n=1-l-q;if(l<-1e-6||q<-1e-6||n<-1e-6)continue;
+      const depth=l*a[2]+q*b[2]+n*c[2],at=j*W+i;if(depth<z[at]-1e-6)continue;const T=t.T,[tx,ty]=[0,1].map(v=>Math.min((v?T.h:T.w)-1,Math.max(0,Math.floor((l*t.U[0][v]+q*t.U[1][v]+n*t.U[2][v])*(v?T.ky:T.kx))))),o=(ty*T.w+tx)*4;if(!T.d[o+3])continue;z[at]=depth;img.data.set(T.d.subarray(o,o+4),at*4)}}
+  return{view:VN[d],image:url(img)}})}
+/* ตรวจ mesh ด้วยเรขาคณิตล้วน: ปิดสนิทไหม ทิศหน้าสอดคล้องกันไหม หันออกกี่หน้า */
+function topology(e){const F=Object.values(e.faces||{}).filter(f=>f.vertices.length>2&&f.vertices.every(k=>e.vertices[k])),und={},dir={},c=[0,1,2].map(k=>Object.values(e.vertices).reduce((s,v)=>s+v[k],0)/Object.keys(e.vertices).length);let outward=0,reordered=0;
+  for(const f of F){const o=order(f.vertices.map(k=>e.vertices[k])),ks=o.map(i=>f.vertices[i]),P=ks.map(k=>e.vertices[k]);if(o.some((v,i)=>v!==i))reordered++;
+    ks.forEach((a,i)=>{const b=ks[(i+1)%ks.length];dir[a+">"+b]=(dir[a+">"+b]||0)+1;const u=[a,b].sort().join();und[u]=(und[u]||0)+1});
+    let n=[0,0,0];P.forEach((a,i)=>{const x=cross(a,P[(i+1)%P.length]);n=n.map((v,k)=>v+x[k])});if(dot(n,sub([0,1,2].map(k=>P.reduce((s,p)=>s+p[k],0)/P.length),c))>0)outward++}
+  const closed=F.length>0&&Object.values(und).every(v=>v===2);
+  return{name:e.name,faces:F.length,reordered,closed,consistentWinding:closed?Object.values(dir).every(v=>v===1):null,outward:closed?outward:null}}
+function url(d){const c=document.createElement("canvas");c.width=d.width;c.height=d.height;c.getContext("2d").putImageData(d,0,0);return c.toDataURL()}
+const esc=v=>String(v).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const data=r=>({static:r.static,simulation:r.sim,realBlockbench:r.real,transforms:r.transforms,meshTopology:r.topology,transformAgainstBlockbench:"NOT TESTED",variant:r.variant,counts:r.counts,missingParts:r.missingParts,meshCounts:r.meshCounts,issues:r.issues,textureValidation:r.textures,pngComparison:r.comparison||"NOT TESTED",cubes:r.cubes,meshes:r.meshList});
+const CSS='.uvf{display:inline-block;vertical-align:top;width:140px;border:2px solid #999;margin:3px;padding:4px;overflow-wrap:anywhere;font-size:12px}.uvf.FAIL{border-color:#d22}.uvf.WARNING{border-color:#d90}.uvf.PASS{border-color:#282}.uvf img{width:100%;height:90px;object-fit:contain}.uvf img,.uvc img{image-rendering:pixelated;max-width:100%;max-height:110px;background:#999}';
+const card=f=>'<div class="uvf '+f.status.split(" ")[0]+'"><b>'+esc(f.face)+"</b> "+f.status+"<br>"+(f.image?'<img src="'+f.image+'"><br>':"")+"Sim "+f.simulation+"<br>Texture "+esc(f.texture)+(f.vertices?"<details><summary>Vertex / UV</summary>"+Object.entries(f.vertices).map(([k,v])=>esc(k+" ("+v+") → "+(f.uv?.[k]??"-"))).join("<br>")+"<br>พื้นที่ UV "+f.uvArea+"</details>":"<br>UV "+esc(f.uv)+" · "+f.rotation+"°<br>")+f.messages.map(esc).join("<br>")+"</div>";
+const count=c=>Object.entries(c).map(([k,v])=>k+" "+v).join(" · ");
+const geo=r=>'<h3>ภาพทั้งโมเดลจาก UVCheck (ยังไม่ได้เทียบ Blockbench)</h3><div class="uvc">'+r.views.map(v=>'<figure style="display:inline-block;margin:4px;width:44%"><img src="'+v.image+'" style="width:100%;max-height:none"><figcaption>'+v.view+"</figcaption></figure>").join("")+"</div><h3>Mesh Winding (ตรวจด้วยเรขาคณิต)</h3>"+(r.topology.map((t,i)=>"<p>Mesh "+(i+1)+": "+(t.closed?"ปิดสนิท · ทิศสอดคล้อง "+(t.consistentWinding?"ใช่":"ไม่")+" · หันออก "+t.outward+"/"+t.faces:"ไม่ปิดสนิท จึง NOT TESTED")+" · เรียงจุดใหม่ "+t.reordered+" หน้า</p>").join("")||"<p>ไม่มี Mesh")
+  +"<h3>Pivot / Rotation</h3><p>ค่าหลังแปลงคำนวณโดย UVCheck · เทียบกับ Blockbench: NOT TESTED</p>"+r.transforms.map(t=>"<p><b>"+esc(t.type+" "+t.name)+"</b><br>origin "+t.origin+" · rot "+t.rotation+t.parents.map(p=>"<br>↳ "+esc(p.name)+" origin "+p.origin+" · rot "+p.rotation).join("")+"<br>global "+t.globalMin+" ถึง "+t.globalMax+(t.axisOrderMatters?"<br>⚠ ผลขึ้นกับลำดับแกน (ZYX ตาม Source 5.2.4)":"")+"</p>").join("");
+const texTable=r=>"<h3>Texture Validation</h3>"+r.textures.map(t=>"<p>#"+t.index+" id "+esc(t.id)+" "+esc(t.name)+"<br>"+t.status+" · "+t.size+" (UV "+t.uvSize+") · ใช้ "+t.faces+" หน้า "+esc(t.messages.join(", "))+"</p>").join("");
+const cmpTable=c=>"<h3>PNG Comparison</h3>"+(!c?"<p>NOT TESTED":c.textures.map(t=>"<p>"+esc(t.texture)+" ← "+esc(t.png||"-")+"<br>"+t.status+" · "+esc(t.note)+(t.different!=null?" · ตรง "+t.same+" ต่าง "+t.different:"")+'</p><div class="uvc">'+(t.map?'<img src="'+t.original+'"> <img src="'+t.embedded+'"> <img src="'+t.map+'">':"")+"</div>").join("")+(c.unusedPng.length?"<p>PNG ไม่มีคู่: "+esc(c.unusedPng.join(", ")):""));
+function html(r){return'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>UV Report</title><style>body{font:14px sans-serif;margin:12px}'+CSS+"</style><h1>UV Report</h1><p>Static Validation: "+r.static+"<br>Rendering Simulation (Cube): "+r.sim+"<br>Rendering Simulation (Mesh): NOT TESTED (เรนเดอร์ภาพแล้ว แต่ยังไม่ได้เทียบกับ Blockbench)<br>Real Blockbench Test: "+r.real+"<p>Cube: "+count(r.counts)+"<br>Mesh: "+count(r.meshCounts)+"<p>ชิ้นส่วนมาตรฐานที่ไม่พบ: "+(r.missingParts.join(", ")||"-")+"<ul>"+r.issues.map(x=>"<li>"+esc(x)).join("")+"</ul>"+geo(r)+texTable(r)+cmpTable(r.comparison)
+  +"<h2>Cube Validation</h2>"+r.cubes.map(c=>"<h3>"+esc(c.part+" — "+c.name)+"</h3>"+c.faces.map(card).join("")).join("")+"<h2>Mesh Validation</h2>"+r.meshList.map((c,i)=>"<h3>Mesh "+(i+1)+" — "+esc(c.name)+"</h3>"+c.faces.map(card).join("")).join("")}
+function viewer(r){const d=document.createElement("div"),all=[...r.cubes.map(c=>["Cube",c]),...r.meshList.map(c=>["Mesh",c])];
+  d.innerHTML="<style>"+CSS+'</style><p>Cube: '+count(r.counts)+"<br>Mesh: "+count(r.meshCounts)+'</p><select style="width:100%" aria-label="ชิ้นส่วน">'+all.map(([k,c],i)=>'<option value="'+i+'">'+k+" "+(i+1)+": "+esc(c.name)+"</option>").join("")+'</select><select style="width:100%" aria-label="texture"><option value="">ทุก Texture</option>'+r.textures.map(t=>'<option value="'+t.index+'">'+esc(t.name)+"</option>").join("")+"</select><div></div><details><summary>ภาพทั้งโมเดล / Pivot / Winding</summary>"+geo(r)+"</details><details><summary>Texture</summary>"+texTable(r)+"</details>";
+  const[a,b]=d.querySelectorAll("select"),out=d.querySelector("div"),show=()=>{const c=all[a.value]?.[1];out.innerHTML=(c?c.faces.filter(f=>b.value===""||String(f.texture)===b.value||f.texture===r.textures[b.value].uuid).map(card).join(""):"")||"ไม่มีหน้าที่ใช้ texture นี้ในชิ้นนี้"};a.onchange=b.onchange=show;show();return d}
+/* STAGE 3: อ่านพิกเซลดิบผ่าน WebGL (ไม่ premultiply alpha จึงได้ค่า RGBA ตรงตามไฟล์) */
+async function raw(blob){const b=await createImageBitmap(blob,{premultiplyAlpha:"none",colorSpaceConversion:"none"}),w=b.width,h=b.height,g=document.createElement("canvas").getContext("webgl");
+  if(!g||Math.max(w,h)>g.getParameter(g.MAX_TEXTURE_SIZE))throw new Error("อุปกรณ์นี้อ่านพิกเซลรูปนี้ไม่ได้");
+  g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,b);g.bindFramebuffer(g.FRAMEBUFFER,g.createFramebuffer());g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,g.getParameter(g.TEXTURE_BINDING_2D),0);
+  const d=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,d);g.getExtension("WEBGL_lose_context")?.loseContext();return{w,h,d}}
+function diff(a,b){const w=Math.max(a.w,b.w),h=Math.max(a.h,b.h),map=new ImageData(w,h),mask=new Uint8Array(w*h);let n=0,alpha=0,hidden=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=x<a.w&&y<a.h?a.d.subarray((y*a.w+x)*4,(y*a.w+x)*4+4):null,q=x<b.w&&y<b.h?b.d.subarray((y*b.w+x)*4,(y*b.w+x)*4+4):null;
+    const bad=!p||!q||p.some((v,k)=>v!==q[k]);if(bad){n++;mask[i]=1;if(!p||!q||p[3]!==q[3])alpha++;else if(!p[3])hidden++}
+    const c=p||q;map.data.set(bad?[255,0,60,255]:[c[0],c[1],c[2],c[3]*.25],i*4)}
+  return{w,h,map,mask,total:w*h,different:n,same:w*h-n,alpha,hidden}}
+/* หน้าไหนของโมเดลใช้บริเวณที่ต่างกัน */
+function affected(m,ti,d,png){const out=[],t=m.textures[ti],free=["free","image","optifine_entity","optifine_part"].includes(m.meta.model_format),kx=png.w/((free&&t.uv_width)||m.resolution?.width||16),ky=png.h/((free&&t.uv_height)||m.resolution?.height||16);
+  for(const e of m.elements||[]){if(e.type==="mesh"){for(const[id,f]of Object.entries(e.faces||{})){if((typeof f.texture==="number"?f.texture:m.textures.findIndex(x=>x.uuid===f.texture))!==ti||!f.texture&&f.texture!==0)continue;const U=Object.values(f.uv||{});if(!U.length)continue;const xs=U.map(u=>u[0]*kx),ys=U.map(u=>u[1]*ky);let hit=0;for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<Math.min(d.h,Math.ceil(Math.max(...ys)))&&!hit;y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<Math.min(d.w,Math.ceil(Math.max(...xs)));x++)if(d.mask[y*d.w+x]){hit=1;break}if(hit)out.push(e.name+" mesh "+id+" (กรอบ UV)")}continue}
+    if(e.type&&e.type!=="cube")continue;const ref=(e.box_uv??m.meta.box_uv)?boxRef(e):null;
+    for(const[dir,L]of DIR){const f=e.faces?.[dir];if(!f||f.texture==null||f.texture===false)continue;if((typeof f.texture==="number"?f.texture:m.textures.findIndex(x=>x.uuid===f.texture))!==ti)continue;
+      const u=ref?ref[dir]:f.uv;if(!u)continue;let hit=0;for(let y=Math.max(0,Math.floor(Math.min(u[1],u[3])*ky));y<Math.min(d.h,Math.ceil(Math.max(u[1],u[3])*ky))&&!hit;y++)for(let x=Math.max(0,Math.floor(Math.min(u[0],u[2])*kx));x<Math.min(d.w,Math.ceil(Math.max(u[0],u[2])*kx));x++)if(d.mask[y*d.w+x]){hit=1;break}
+      if(hit)out.push(e.name+" "+FULL[L])}}
+  return out}
+async function compare(modelFile,pngs){
+  const text=(await modelFile.text()).replace(/^\uFEFF/,"");let m;try{m=JSON.parse(text)}catch(e){throw new Error("BBMODEL เสียหรือไม่ใช่ JSON")}
+  if(!m?.meta||!m.textures?.length)throw new Error("BBMODEL ไม่มี meta หรือ textures");
+  const pix=await Promise.all(pngs.map(f=>raw(f).catch(()=>null))),stem=n=>String(n||"").toLowerCase().replace(/\.png$/,""),used=new Set,list=[];
+  for(const[i,t]of m.textures.entries()){const r={texture:t.name||"texture "+i,status:"NOT TESTED",note:""};list.push(r);
+    
+    if(!String(t.source).startsWith("data:image/png;base64,")){r.status="FAIL";r.note="Texture หาย: ไม่มี PNG ฝังใน BBMODEL";continue}
+    let emb,org;try{emb=await raw(await(await fetch(t.source)).blob())}catch(e){r.status="FAIL";r.note="Texture ที่ฝังอ่านไม่ได้";continue}
+    r.embedded=t.source;const same=f=>{const x=pix[pngs.indexOf(f)];return x&&x.w===emb.w&&x.h===emb.h&&x.d.every((v,k)=>v===emb.d[k])},free=pngs.filter(f=>!used.has(f)),
+      p=free.find(f=>same(f)&&stem(f.name)===stem(t.name))||free.find(same)||free.find(f=>stem(f.name)===stem(t.name)&&!m.textures.some((o,j)=>j!==i&&stem(o.name)===stem(f.name)));
+    if(!p){r.note="ไม่มี PNG ที่พิกเซลหรือชื่อตรงกัน";continue}used.add(p);r.png=p.name;
+    try{if(new Uint8Array(await p.slice(0,4).arrayBuffer()).join()!=="137,80,78,71")throw 0;org=await raw(p)}catch(e){r.status="FAIL";r.note="ไฟล์ PNG เสียหรือไม่ใช่ PNG";continue}
+    r.original=await new Promise(ok=>{const f=new FileReader;f.onload=()=>ok(f.result.replace(/^data:[^;]*/,"data:image/png"));f.readAsDataURL(p)});
+    const d=diff(org,emb);Object.assign(r,{status:d.different?"FAIL":"PASS",sizePng:org.w+"×"+org.h,sizeModel:emb.w+"×"+emb.h,same:d.same,different:d.different,alphaDifferent:d.alpha,hiddenRgbOnly:d.hidden,map:url(d.map),faces:d.different?affected(m,i,d,emb):[]});
+    r.note=d.different?(org.w!==emb.w||org.h!==emb.h?"ขนาดภาพไม่ตรง · ":"")+"PNG ไม่ตรงกับ Texture ที่ BBMODEL ใช้ (ถูกแก้ไขหรือจับคู่ผิด)":"ตรงกันทุกพิกเซล"}
+  const uvModel=await run(text);let uvPng=null;
+  if(list.some(r=>r.original)){const c=JSON.parse(text);list.forEach((r,i)=>{if(r.original){c.textures[i].source=r.original;delete c.textures[i].width;delete c.textures[i].height}});uvPng=await run(JSON.stringify(c))}
+  const out={textures:list,unusedPng:pngs.filter(p=>!used.has(p)).map(p=>p.name),uvModel,uvPng};uvModel.comparison={textures:list,unusedPng:out.unusedPng};return out}
+function exportBtns(el,r){for(const[label,name,type,make]of[["รายงาน HTML","uv-report.html","text/html",()=>html(r)],["รายงาน JSON","uv-report.json","application/json",()=>JSON.stringify(data(r),null,1)]]){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>saveFile(name,new Blob([make()],{type}));el.append(b)}}
+window.UVCheck={run,compare,html,data,raster,order};
+const cmp=document.createElement("details");cmp.id="uvcmp";cmp.innerHTML='<summary>เทียบ PNG กับ BBMODEL</summary><label>BBMODEL <input type="file" id="cm_bb" accept=".bbmodel,.json"></label><label>PNG (เลือกได้หลายไฟล์) <input type="file" id="cm_png" accept=".png" multiple></label><button type="button" id="cm_go">เปรียบเทียบ</button><div id="cm_out" style="overflow-wrap:anywhere"></div>';$("file").after(cmp);
+let cseq=0;$("cm_go").onclick=async()=>{const o=$("cm_out"),f=$("cm_bb").files[0],p=[...$("cm_png").files],n=++cseq;if(!f||!p.length){o.textContent="เลือก BBMODEL และ PNG ก่อน";return}o.textContent="กำลังเทียบ ...";
+  try{const c=await compare(f,p);if(n!==cseq)return;const img=(t,src)=>src?'<figure style="display:inline-block;margin:4px;width:30%"><img src="'+src+'" style="width:100%;image-rendering:pixelated;background:#777"><figcaption>'+t+"</figcaption></figure>":"";
+    o.innerHTML=c.textures.map(r=>"<h3>"+esc(r.texture)+": "+r.status+"</h3><p>"+esc(r.note)+(r.map?"<br>PNG "+r.sizePng+" · BBMODEL "+r.sizeModel+"<br>ตรง "+r.same+" · ต่าง "+r.different+" พิกเซล (Alpha ต่าง "+r.alphaDifferent+" · RGB ใต้ส่วนใส "+r.hiddenRgbOnly+")"+(r.faces.length?"<br>หน้าที่ได้รับผล: "+esc(r.faces.join(", ")):""):"")+"<div>"+img("PNG",r.original)+img("BBMODEL",r.embedded)+img("Difference",r.map)+"</div>").join("")
+     +(c.unusedPng.length?"<p>PNG ที่ไม่ได้จับคู่ (NOT TESTED): "+esc(c.unusedPng.join(", ")):"")+"<p>UV ใน BBMODEL: "+c.uvModel.summary+(c.uvPng?"<br>UV เมื่อใช้ PNG: "+c.uvPng.summary+"<br>"+esc(c.uvPng.issues.slice(0,20).join(" | ")):"");
+    exportBtns(o,c.uvModel)}catch(e){o.textContent="เทียบไม่สำเร็จ: "+e.message}};
+const box=document.createElement("details");box.id="uvrep";box.hidden=true;$("file").after(box);
+let seq=0,last="";const base=build;
+build=function(k){base(k);auto()};
+async function auto(){
+  if(mode!=="bb"||!bb){box.hidden=true;return}
+  const text=JSON.stringify(bb);box.hidden=false;if(text===last)return;last=text;const n=++seq;box.textContent="";const s=document.createElement("summary");s.textContent="กำลังตรวจ UV ...";box.append(s);
+  try{const r=await run(text);if(n!==seq)return;window.lastUV=r;s.textContent="ตรวจ UV: "+r.summary;
+    const p=document.createElement("div");p.textContent=r.issues.slice(0,30).join(" | ");r.canvas.style.maxWidth="100%";
+    const d=document.createElement("button");d.type="button";d.textContent="ดาวน์โหลดรายงาน";d.onclick=()=>r.canvas.toBlob(b=>saveFile("uv-report.png",b));
+    const fold=document.createElement("details");fold.innerHTML="<summary>ข้อความแจ้งเตือน ("+r.issues.length+")</summary>";fold.append(p);box.append(fold,viewer(r),r.canvas,d);exportBtns(box,r);box.open=r.static==="FAIL"||r.sim==="FAIL"}catch(e){s.textContent="ตรวจ UV ไม่สำเร็จ: "+e.message;last=""}}
 })();
 </script>
 </body>
