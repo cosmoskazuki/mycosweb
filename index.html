@@ -108,6 +108,12 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <input type="file" id="mg_files" multiple accept=".bbmodel,.json">
 <div id="mg_pvw" hidden><p>ตัวอย่าง 3D หลังรวม (ลากเพื่อหมุน)</p><canvas id="mg_cv" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas></div>
 <p><button type="button" id="mg_go">รวมและดาวน์โหลด</button></p><div id="mg_msg" role="status"></div>
+<h2>สร้าง addon จากโมเดลที่รวม</h2>
+<p>ชื่อไอเท็ม <input id="mg_name" value="Custom Wear"> namespace (a-z 0-9 _) <input id="mg_ns" value="mymerge"></p>
+<p>สวมใส่ช่องไหน</p><div class="sg" id="mg_slot" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-s="head" class=on>ส่วนหัว</button><button type="button" data-s="chest">ส่วนเกราะ</button><button type="button" data-s="legs">ส่วนขา</button><button type="button" data-s="feet">ส่วนรองเท้า</button></div>
+<p style="display:flex;gap:10px;align-items:center">ปก addon <img id="mg_pack_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="mg_pack" accept="image/*"></p>
+<p style="display:flex;gap:10px;align-items:center">ปกไอเท็ม <img id="mg_icon_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="mg_icon" accept="image/*"></p>
+<p><button type="button" id="mg_addon">สร้าง .mcaddon</button></p><div id="mg_amsg" role="status"></div>
 </div></div>
 <style>#t3 input[type=checkbox]{width:auto;margin:0 8px 0 0;vertical-align:middle}#t3 label{display:inline}</style>
 <div id="t3" hidden><div class="c"><h2>สร้างแอดออนอาวุธ</h2>
@@ -120,6 +126,8 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <p>ถือ (มุมมองคนอื่น) ตำแหน่ง <input id="wp_p3" value="0 0 0" size="9"> หมุน <input id="wp_r3" value="0 0 0" size="9"> ขนาด <input id="wp_s3" value="1" size="4"></p>
 <p>ถือ (บุคคลที่ 1) ตำแหน่ง <input id="wp_p1" value="0 0 0" size="9"> หมุน <input id="wp_r1" value="0 0 0" size="9"> ขนาด <input id="wp_s1" value="1" size="4"></p>
 <div id="wp_pvw" hidden><div style="display:flex;flex-wrap:wrap;gap:12px"><div style="flex:1 1 260px;max-width:360px"><p>① โมเดลอาวุธ (ลากเพื่อหมุน)</p><canvas id="wp_cv" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas></div><div style="flex:1 1 260px;max-width:360px"><p>② ตัวละครถืออาวุธ</p><p id="wp_mode" style="display:flex;flex-wrap:wrap;gap:8px 14px"><span>ลากเพื่อ</span><label><input type="radio" name="wp_drag" value="pos" checked> จับย้าย</label><label><input type="radio" name="wp_drag" value="rot"> หมุนอาวุธ</label><label><input type="radio" name="wp_drag" value="z"> เอียง</label></p><p class="h">จับย้าย: ลากที่อาวุธเพื่อย้าย ลากที่ว่างเพื่อหมุนกล้อง</p><canvas id="wp_cv2" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas><div id="wp_adj"></div><p class="h">เป็นภาพจำลองโดยประมาณ ปรับตามช่อง “ถือ (มุมมองคนอื่น)” ตำแหน่งในเกมอาจต่างเล็กน้อย</p></div></div></div>
+<p style="display:flex;gap:10px;align-items:center">ปก addon <img id="wp_pack_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="wp_pack" accept="image/*"></p>
+<p style="display:flex;gap:10px;align-items:center">ปกไอเท็ม <img id="wp_icon_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="wp_icon" accept="image/*"></p>
 <p><button type="button" id="wp_go">สร้าง .mcaddon</button></p><div id="wp_msg" role="status"></div>
 </div></div>
 <div id="t2" hidden style="display:grid;gap:14px">
@@ -2691,6 +2699,9 @@ $("mg_files").addEventListener("change",async()=>{const n=++seq,files=[...$("mg_
 $("mg_cv").onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];e.target.setPointerCapture(e.pointerId)};
 $("mg_cv").onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0]);pitch=Math.max(-89,Math.min(89,drag[3]-(e.clientY-drag[1])));draw()};
 $("mg_cv").onpointerup=$("mg_cv").onpointercancel=()=>drag=null;
+window.mergedModel=async()=>{const files=[...$("mg_files").files];if(files.length<2)throw new Error("เลือกอย่างน้อย 2 ไฟล์");
+ const list=[];for(const f of files){let j;try{j=JSON.parse(await f.text())}catch{throw new Error(f.name+" อ่านไม่ได้")}list.push([f.name,j])}
+ return merge(await scored(list))};
 $("mg_go").onclick=async()=>{try{
  const files=[...$("mg_files").files];if(files.length<2)throw new Error("เลือกอย่างน้อย 2 ไฟล์");
  const list=[];for(const f of files){let j;try{j=JSON.parse(await f.text())}catch{throw new Error(f.name+" อ่านไม่ได้")}list.push([f.name,j])}
@@ -2905,6 +2916,7 @@ $("wp_file").addEventListener("change",async()=>{const n=++seq,f=$("wp_file").fi
   pv={q,tex:tdata(A.c)};$("wp_pvw").hidden=false;draw()}catch(e){if(n===seq)$("wp_msg").textContent=e.message}});
 const picked=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(e=>e.value);
 async function build(m){
+  const fitTo=(c,n)=>{const d=document.createElement("canvas");d.width=d.height=n;const g=d.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(c,0,0,n,n);return d};
  const title=$("wp_name").value.trim()||"Weapon",ns="uvw_"+Math.random().toString(36).slice(2,7),id=ns,full=ns+":weapon",dmg=Math.round(nums("wp_dmg",1));
  if(!(dmg>=0))throw new Error("ดาเมจต้องไม่ติดลบ");
  const{A,geo}=await convert(m,id),z=new JSZip(),J=o=>JSON.stringify(o,null,2);
@@ -2918,7 +2930,8 @@ async function build(m){
  const o={full,hit:$("wp_hit").checked,status:picked("wp_statuses"),sec:nums("wp_sec",1),fx:$("wp_fx").checked,wave:$("wp_wave").checked,wdmg:nums("wp_wdmg",1),buff:$("wp_buff").checked,bufft:picked("wp_buffs")};
  z.file("BP/scripts/main.js",script(o));
  z.file("RP/textures/item_texture.json",J({resource_pack_name:ns,texture_name:"atlas.items",texture_data:{[ns+"_icon"]:{textures:"textures/items/"+ns}}}));
- z.file("RP/textures/items/"+ns+".png",await png(icon));z.file("RP/textures/entity/"+ns+".png",await png(A.c));
+ const art=window.coverArt,ui=await art("wp_icon",128),pk=await png(await art("wp_pack",256)||ui||fitTo(icon,256));z.file("RP/pack_icon.png",pk);z.file("BP/pack_icon.png",pk);
+  z.file("RP/textures/items/"+ns+".png",await png(ui||icon));z.file("RP/textures/entity/"+ns+".png",await png(A.c));
  z.file("RP/models/entity/"+ns+".geo.json",J(geo));
  const an=(p,r,s)=>({loop:true,bones:{grip:{position:nums(p,3).map((v,i)=>i===1?v+24:v),rotation:nums(r,3),scale:nums(s,1)}}});
  z.file("RP/animations/"+ns+".json",J({format_version:"1.8.0",animations:{["animation."+ns+".third"]:an("wp_p3","wp_r3","wp_s3"),["animation."+ns+".first"]:an("wp_p1","wp_r1","wp_s1")}}));
@@ -2934,5 +2947,38 @@ $("wp_go").onclick=async()=>{try{
 }catch(e){$("wp_msg").textContent=e.message}};
 })();
 </script>
+<script>(()=>{
+const el=i=>document.getElementById(i);
+window.coverArt=async(id,n)=>{const f=el(id).files[0];if(!f)return null;const u=URL.createObjectURL(f);try{const im=await load(u);return fit(im,0,0,im.width,im.height,n)}finally{URL.revokeObjectURL(u)}};
+for(const id of["wp_pack","wp_icon","mg_pack","mg_icon"])el(id).addEventListener("change",()=>{const f=el(id).files[0],v=el(id+"_v");if(v.src)URL.revokeObjectURL(v.src);v.hidden=!f;if(f)v.src=URL.createObjectURL(f);else v.removeAttribute("src")});
+let sl="head";
+el("mg_slot").onclick=e=>{const b=e.target.closest("button");if(!b)return;sl=b.dataset.s;[...el("mg_slot").children].forEach(x=>x.classList.toggle("on",x===b))};
+el("mg_addon").onclick=async()=>{const msg=el("mg_amsg"),btn=el("mg_addon");btn.disabled=true;msg.textContent="กำลังสร้าง...";try{
+ const S=sl,ns=el("mg_ns").value.toLowerCase().replace(/[^a-z0-9_]/g,"")||"mymerge",title=el("mg_name").value.trim()||"Custom Wear",full=ns+":"+S,key=ns+"_"+S;
+ const{out}=await window.mergedModel(),imgs=await Promise.all(out.textures.map(t=>t.source?load(t.source):null));
+ // สลับไปใช้โมเดลที่รวมชั่วคราว แล้วคืนค่าของแท็บสร้าง addon
+ const keep=[bb,bbImgs,disp,bakeStats];let tx,geo,anims;
+ try{bb=out;bbImgs=imgs;disp="auto";const r=bbBakeRaw("geometry."+key,S);tx=r.canvas;geo=r.geo;anims=bbAnims(key,geo["minecraft:geometry"][0].bones)}finally{[bb,bbImgs,disp,bakeStats]=keep}
+ let icon=await window.coverArt("mg_icon",128);
+ if(!icon){icon=document.createElement("canvas");icon.width=icon.height=128;icon.getContext("2d").putImageData(raster(geoQuads(geo),()=>tdata(tx),0,0,128),0,0)}
+ const pk=await png(await window.coverArt("mg_pack",256)||fit(icon,0,0,128,128,256));
+ const z=new JSZip(),bp=z.folder("BP"),rp=z.folder("RP"),J=o=>JSON.stringify(o,null,2),bpU=uuid(),rpU=uuid();
+ const mf=(n,type,u,dep)=>({format_version:2,header:{name:n,description:title,uuid:u,version:[1,0,0],min_engine_version:[1,20,50]},modules:[{type,uuid:uuid(),version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})});
+ bp.file("manifest.json",J(mf(title+" BP","data",bpU,rpU)));rp.file("manifest.json",J(mf(title+" RP","resources",rpU)));
+ bp.file("pack_icon.png",pk);rp.file("pack_icon.png",pk);
+ rp.file("textures/attachable/"+key+".png",await png(tx));rp.file("textures/items/"+key+".png",await png(icon));
+ rp.file("models/entity/"+S+".geo.json",J(geo));
+ const names=Object.keys(anims),run=names.map((k,i)=>"bb"+i);
+ if(names.length)rp.file("animations/"+S+".bb.animation.json",J({format_version:"1.8.0",animations:anims}));
+ const hide={head:"helmet",chest:"chest",legs:"leg",feet:"boot"}[S];
+ rp.file("attachables/"+S+".json",J({format_version:"1.10.0","minecraft:attachable":{description:{identifier:full,materials:{default:"armor",enchanted:"armor_enchanted"},textures:{default:"textures/attachable/"+key,enchanted:"textures/misc/enchanted_item_glint"},geometry:{default:"geometry."+key},
+  scripts:{parent_setup:"variable."+hide+"_layer_visible = 0.0;",...(run.length?{animate:run}:{})},render_controllers:["controller.render.armor"],...(run.length?{animations:Object.fromEntries(names.map((k,i)=>[run[i],k]))}:{})}}}));
+ bp.file("items/"+S+".json",J({format_version:"1.20.50","minecraft:item":{description:{identifier:full,menu_category:{category:"equipment",group:"itemGroup.name."+SL[S].g}},components:{"minecraft:icon":{texture:key},"minecraft:display_name":{value:title},"minecraft:max_stack_size":1,"minecraft:wearable":{slot:SL[S].s}}}}));
+ rp.file("textures/item_texture.json",J({resource_pack_name:ns,texture_name:"atlas.items",texture_data:{[key]:{textures:"textures/items/"+key}}}));
+ rp.file("texts/en_US.lang","item."+full+"="+title+"\n");
+ await saveFile(ns+"_addon.zip",await z.generateAsync({type:"blob",compression:"DEFLATE"}),ns+".mcaddon");
+ msg.textContent="สร้างแล้ว ในเกมใช้คำสั่ง /give @s "+full;
+}catch(e){msg.textContent="ผิดพลาด: "+e.message}finally{btn.disabled=false}};
+})();</script>
 </body>
 </html>
