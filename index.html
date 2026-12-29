@@ -2960,7 +2960,7 @@ el("mg_addon").onclick=async()=>{const msg=el("mg_amsg"),btn=el("mg_addon");btn.
  const keep=[bb,bbImgs,disp,bakeStats];let tx,geo,anims;
  try{bb=out;bbImgs=imgs;disp="auto";const r=bbBakeRaw("geometry."+key,S);tx=r.canvas;geo=r.geo;anims=bbAnims(key,geo["minecraft:geometry"][0].bones)}finally{[bb,bbImgs,disp,bakeStats]=keep}
  let icon=await window.coverArt("mg_icon",128);
- if(!icon){icon=document.createElement("canvas");icon.width=icon.height=128;icon.getContext("2d").putImageData(raster(geoQuads(geo),()=>tdata(tx),0,0,128),0,0)}
+ if(!icon){icon=document.createElement("canvas");icon.width=icon.height=128;const old=tex;let q;try{tex=tx;q=geoQuads(geo)}finally{tex=old}icon.getContext("2d").putImageData(raster(q,()=>tdata(tx),0,0,128),0,0)}
  const pk=await png(await window.coverArt("mg_pack",256)||fit(icon,0,0,128,128,256));
  const z=new JSZip(),bp=z.folder("BP"),rp=z.folder("RP"),J=o=>JSON.stringify(o,null,2),bpU=uuid(),rpU=uuid();
  const mf=(n,type,u,dep)=>({format_version:2,header:{name:n,description:title,uuid:u,version:[1,0,0],min_engine_version:[1,20,50]},modules:[{type,uuid:uuid(),version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})});
