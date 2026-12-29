@@ -3725,5 +3725,20 @@ btn(top,"✔ ใช้โมเดลนี้",async()=>{try{await edSet(out())
 btn(top,"⬇ .bbmodel",async()=>{try{const d=await window.claude.use("downloads");await d.save({filename:(m.name||"model")+".bbmodel",data:new Blob([JSON.stringify(out())],{type:"application/json"})})}catch(e){say("บันทึกไม่ได้: "+e.message)}});
 $("edopen").onclick=open;
 })();</script>
+
+<style>
+#menubtn{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 8px;font-size:1rem}
+#tabs{display:none!important}
+#tabs.open{display:grid!important;grid-template-columns:1fr!important}
+</style>
+<script>(()=>{
+const tabs=document.getElementById("tabs"),b=document.createElement("button");
+b.type="button";b.id="menubtn";b.setAttribute("aria-controls","tabs");tabs.before(b);
+const set=open=>{tabs.classList.toggle("open",open);b.setAttribute("aria-expanded",open);const on=tabs.querySelector(".on");b.textContent=(open?"✕ ปิดเมนู":"☰ "+(on?on.textContent:"เมนู"))};
+const page=()=>{const on=tabs.querySelector(".on");document.getElementById("edopen").style.display=on&&on.dataset.t==="7"?"none":""};
+b.onclick=()=>set(!tabs.classList.contains("open"));
+const show=window.showTab;window.showTab=n=>{show(n);set(false);page()};
+set(false);page();
+})();</script>
 </body>
 </html>
