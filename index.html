@@ -222,13 +222,15 @@ function arms(){const a=$(&quot;slim&quot;).checked?3:4,old=T[0].uh==32;
   const uv=out?(right?[40,32]:[48,48]):(right||old?[40,16]:[32,48]);c.from[0]=right?4:-4-a;c.to[0]=c.from[0]+a;c.f=boxUV(...uv,a,12,4,0)}}
 function save(href,name){const l=document.createElement(&quot;a&quot;);l.href=href;l.download=name;l.click()}
 $(&quot;png&quot;).onclick=()=&gt;save(toCanvas(T[C[ci].f.find(x=&gt;x)?.t??0]).toDataURL(),&quot;texture.png&quot;);
-$(&quot;exp&quot;).onclick=()=&gt;{const m=src?JSON.parse(JSON.stringify(src)):{meta:{format_version:&quot;4.10&quot;,model_format:&quot;free&quot;,box_uv:false},name:&quot;cosmos_custom&quot;,resolution:{width:T[0].uw,height:T[0].uh},elements:[],outliner:[],textures:[]};
+const build=()=&gt;{const m=src?JSON.parse(JSON.stringify(src)):{meta:{format_version:&quot;4.10&quot;,model_format:&quot;free&quot;,box_uv:false},name:&quot;cosmos_custom&quot;,resolution:{width:T[0].uw,height:T[0].uh},elements:[],outliner:[],textures:[]};
  m.textures=T.map((t,i)=&gt;({name:&quot;texture&quot;+i+&quot;.png&quot;,id:String(i),uuid:uid(),...m.textures[i],width:t.w,height:t.h,uv_width:t.uw,uv_height:t.uh,source:toCanvas(t).toDataURL(),relative_path:undefined,path:undefined,internal:true}));
  const had=new Map((m.elements||[]).map(e=&gt;[e.uuid,e])),ids=new Set(C.map(c=&gt;c.id)),gone=[...had.values()].filter(e=&gt;e.from&amp;&amp;!ids.has(e.uuid)).map(e=&gt;e.uuid);
  m.elements=(m.elements||[]).filter(e=&gt;!gone.includes(e.uuid));
  for(const c of C){let e=had.get(c.id);if(!e){e={name:c.name,type:&quot;cube&quot;,uuid:c.id,box_uv:false,origin:[0,0,0],inflate:c.inflate,faces:Object.fromEntries(F.map((n,f)=&gt;[n,c.f[f]?{uv:c.f[f].uv,texture:c.f[f].t}:{uv:[0,0,0,0],texture:null}]))};m.elements.push(e);m.outliner.push(c.id)}e.from=c.from;e.to=c.to}
  const clean=a=&gt;a.filter(n=&gt;!gone.includes(n)).map(n=&gt;typeof n==&quot;string&quot;?n:{...n,children:clean(n.children||[])});m.outliner=clean(m.outliner||[]);
- save(URL.createObjectURL(new Blob([JSON.stringify(m)],{type:&quot;application/octet-stream&quot;})),&quot;cosmos_custom.bbmodel&quot;)};
+ return m};
+$(&quot;exp&quot;).onclick=()=&gt;save(URL.createObjectURL(new Blob([JSON.stringify(build())],{type:&quot;application/octet-stream&quot;})),&quot;cosmos_custom.bbmodel&quot;);
+window.getModel=()=&gt;JSON.parse(JSON.stringify(build()));window.setModel=async m=&gt;{const old=C,s0=src;await openBB(m);C.forEach(c=&gt;{const o=old.find(x=&gt;x.id===c.id);if(o){c.outer=o.outer;c.mine=o.mine}});if(!s0)src=null;draw()};
 swatches();setColor(color);
 const t0=newTex(64,64);for(let k=0;k&lt;64*64*4;k+=4)t0.d.data.set([185,192,204,255],k);skin(t0);
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
@@ -795,6 +797,7 @@ $("mixf").onchange=async e=>{
     mixBuild();
   }catch(er){mix=[];$("mixl").innerHTML="";$("msg").textContent="ผิดพลาด: "+er.message}
 };
+window.__t1=()=>({bb,img});
 $("file").onchange=async e=>{
   mix=[];$("mixl").innerHTML="";$("mixf").value="";
   let f=e.target.files[0];if(!f)return;
@@ -2328,8 +2331,11 @@ function applyShape(){const t=x=>$("x_shapemsg").textContent=x;
   snap();if(any){preShape=JSON.stringify(base);r.model.shaped=1}M=r.model;sel=null;pk=null;changed();t(any?"ปรับทรงลำตัวแล้ว (กดย้อนกลับได้)":"เอาทรงออกแล้ว")}
 $("x_shape").onclick=applyShape;
 ["x_bust","x_waist","x_muscle"].forEach(i=>$(i).addEventListener("change",()=>{if(M)applyShape()}));
-window.edGet=()=>M?JSON.parse(JSON.stringify(M)):null;
-window.edSet=async m=>{await ingest([new File([JSON.stringify(m)],(m.name||"model")+".bbmodel")])};
+let edFrom=2;
+window.edGet=()=>{if(!$("t6").hidden){const w=$("t6").querySelector("iframe").contentWindow;edFrom=6;return w.getModel()}const t=(window.__t1&&__t1())||{},use1=t.bb&&($("t2").hidden||!M),src=use1?t.bb:M;if(!src)return null;edFrom=use1?1:2;const m=JSON.parse(JSON.stringify(src));
+  if(!(m.textures||[]).some(x=>x&&x.source)){const r=m.resolution||(m.resolution={width:64,height:64}),p=use1?t.img:MI[0],c=document.createElement("canvas");c.width=p?p.width:r.width;c.height=p?p.height:r.height;const g=c.getContext("2d");if(p)g.drawImage(p,0,0);else{g.fillStyle="#aaaaaa";g.fillRect(0,0,c.width,c.height)}m.textures=[{name:"texture.png",id:"0",uuid:"10000000-1000-4000-8000-000000000001",source:c.toDataURL()}]}
+  return m};
+window.edSet=async m=>{const f=new File([JSON.stringify(m)],(m.name||"model")+".bbmodel");if(edFrom===6){await $("t6").querySelector("iframe").contentWindow.setModel(m)}else if(edFrom===1){const dt=new DataTransfer();f.__derived=true;dt.items.add(f);$("seg").querySelector('[data-m="bb"]').click();$("file").files=dt.files;$("file").dispatchEvent(new Event("change"))}else await ingest([f])};
 window.t2ingest=async(f)=>{M=null;await ingest([f]);return M?JSON.stringify(M):null};
 $("x_make").onclick=()=>{if(skinIm)useSkin().catch(e=>say("ผิดพลาด: "+e.message))};
 $("x_kind").onchange=()=>{setKind();if(srcIm)useSkin().catch(e=>say("ผิดพลาด: "+e.message))};
@@ -3385,7 +3391,7 @@ for(const id of list){const el=document.getElementById(id);if(!el)continue;
 <div style="max-width:520px;margin:auto;display:grid;gap:8px">
 <div id="ed_top"></div><canvas id="ed_cv" width="360" height="360" style="width:100%;touch-action:none;border:1px solid var(--bd);image-rendering:pixelated"></canvas>
 <div id="ed_tools"></div>
-<div><input type="color" id="ed_col" value="#e04040" style="width:64px;height:40px"> <input id="ed_hex" size="8" value="#e04040"> แปรง <select id="ed_br"><option>1</option><option>2</option><option>4</option></select></div>
+<div><input type="color" id="ed_col" value="#e04040" style="width:64px;height:40px"> <input id="ed_hex" size="8" value="#e04040"> <label style="display:block">แปรง <output id="ed_brv">1</output> px <input type="range" id="ed_br" min="1" max="128" value="1" style="width:100%"></label></div>
 <div id="ed_pal" style="display:flex;flex-wrap:wrap;gap:4px"></div>
 <div id="ed_cube"></div><p id="ed_msg" role="status"></p></div></div>
 <script>(()=>{
@@ -3394,6 +3400,7 @@ let m,tex=[],tool="rot",yaw=30,pitch=20,zm=8,sel=-1,hist=[],hit=[],drag=null;
 const say=t=>$("ed_msg").textContent=t;
 const btn=(box,t,f)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.style.margin="2px";b.onclick=f;box.append(b);return b};
 const color=c=>{$("ed_col").value=$("ed_hex").value=c};
+$("ed_br").oninput=e=>$("ed_brv").value=e.target.value;
 $("ed_col").oninput=e=>color(e.target.value);
 $("ed_hex").onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))color(e.target.value.toLowerCase())};
 for(const c of ["#000000","#555555","#aaaaaa","#ffffff","#e04040","#f08030","#f5d040","#60c040","#30b0a0","#4090e0","#4050c0","#9050c0","#e060a0","#8a5a3a","#d9a47c","#f7d7bd"]){const b=btn($("ed_pal"),"",()=>color(c));b.style.cssText="width:36px;height:36px;min-height:0;padding:0;background:"+c}
@@ -3402,20 +3409,29 @@ function setTool(k){tool=k;for(const i in T)T[i].style.outline=i===k?"3px solid 
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ok(c)};i.onerror=no;i.src=src});
 const pixels=c=>c.px||(c.px=c.getContext("2d").getImageData(0,0,c.width,c.height));
 const blank=()=>({meta:{format_version:"4.10",model_format:"free",box_uv:false},name:"model",resolution:{width:64,height:64},elements:[],outliner:[],textures:[]});
-async function open(){try{m=window.edGet&&edGet()||blank();tex=[];for(const t of m.textures||[])tex.push(await load(t.source));
+async function open(){try{m=window.edGet&&edGet()||blank();tex=[];for(const t of m.textures||[]){if(t.source)tex.push(await load(t.source));else{const c=document.createElement("canvas");c.width=m.resolution.width;c.height=m.resolution.height;const x=c.getContext("2d");x.fillStyle="#aaaaaa";x.fillRect(0,0,c.width,c.height);tex.push(c)}}
  if(!tex.length){const c=document.createElement("canvas");c.width=m.resolution.width;c.height=m.resolution.height;tex=[c];m.textures=[{name:"texture.png",id:"0",uuid:uid(),source:c.toDataURL()}]}
- hist=[];sel=-1;$("ed").hidden=false;say("");setTool("rot");cubeUI();draw()}catch(e){alert("เปิดโมเดลไม่ได้: "+e.message)}}
+ $("ed_br").value=$("ed_brv").value=Math.max(1,Math.round(tex[0].width/64));hist=[];sel=-1;$("ed").hidden=false;say(!m.elements.length?"ยังไม่มีโมเดล: เปิดไฟล์หรือสร้างโมเดลก่อน แล้วกดปรับแต่งอีกครั้ง":m.elements.some(e=>e.type==="mesh")?"ชิ้นแบบ mesh ยังแสดงในหน้านี้ไม่ได้ (แสดงเฉพาะ cube)":"");setTool("rot");cubeUI();draw()}catch(e){alert("เปิดโมเดลไม่ได้: "+e.message)}}
 const uid=()=>"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
 const snap=()=>{hist.push({m:JSON.stringify(m),t:tex.map(c=>({w:c.width,h:c.height,d:c.getContext("2d").getImageData(0,0,c.width,c.height)}))});if(hist.length>12)hist.shift()};
 function undo(){const h=hist.pop();if(!h)return;m=JSON.parse(h.m);tex=h.t.map(t=>{const c=document.createElement("canvas");c.width=t.w;c.height=t.h;c.getContext("2d").putImageData(t.d,0,0);return c});sel=-1;cubeUI();draw()}
 const rot=(p,a,b,d)=>{const r=d*Math.PI/180,c=Math.cos(r),s=Math.sin(r),x=p[a],y=p[b];p[a]=x*c-y*s;p[b]=x*s+y*c};
 /* มุมแต่ละหน้า: [ซ้ายบน, ขวาบน, ซ้ายล่าง] 0=from 1=to */
 const FC={north:["110","010","100"],south:["011","111","001"],east:["111","110","101"],west:["010","011","000"],up:["010","110","011"],down:["001","101","000"]};
+let part="all",layer="both";
+const OUT=/outer|layer|hat|jacket|sleeve|pants|overlay|เสริม/i;
+function partOf(e){const up=[],walk=(l,path)=>{for(const n of l||[]){if(typeof n==="string"){if(n===e.uuid)up.push(...path)}else{const gr=(m.groups||[]).find(x=>x.uuid===n.uuid)||{};walk(n.children,[n.name||gr.name||"",...path])}}};walk(m.outliner,[]);
+ for(const t of[e.name||"",...up]){const s=t.toLowerCase(),side=/right|(^|[_ ])r([_ ]|$)|ขวา/.test(s)?"r":/left|(^|[_ ])l([_ ]|$)|ซ้าย/.test(s)?"l":"";
+  if(side&&/arm|sleeve|hand|แขน/.test(s))return side+"arm";if(side&&/leg|pant|boot|foot|shoe|ขา/.test(s))return side+"leg";
+  if(/head|hat|hair|face|หัว/.test(s))return"head";if(/body|jacket|torso|chest|waist|ตัว/.test(s))return"body"}return"other"}
+const vis=e=>(part==="all"||partOf(e)===part)&&(layer==="both"||(OUT.test(e.name||"")||(e.inflate||0)>0)===(layer==="out"));
+function chips(box,list,get,set){const all=[];const mark=()=>all.forEach(([k,b])=>b.style.outline=k===get()?"3px solid var(--tx)":"");for(const[k,t]of list)all.push([k,btn(box,t,()=>{set(k);sel=-1;mark();cubeUI();draw()})]);mark()}
 function draw(){const W=360,out=g.createImageData(W,W),zb=new Float32Array(W*W).fill(-1e9);hit=new Array(W*W);
- m.elements.forEach((e,i)=>{if(!e.from||!e.to||e.visibility===false)return;const n=e.inflate||0;
+ const shown=m.elements.filter(e=>e.from&&e.to&&vis(e)),mid=[0,1,2].map(j=>part==="all"||!shown.length?[0,16,0][j]:(Math.min(...shown.map(e=>e.from[j]))+Math.max(...shown.map(e=>e.to[j])))/2);
+ m.elements.forEach((e,i)=>{if(!e.from||!e.to||e.visibility===false||!vis(e))return;const n=e.inflate||0;
   for(const f in FC){const F=e.faces&&e.faces[f];if(!F||F.texture==null||!F.uv)continue;const ti=typeof F.texture==="number"?F.texture:m.textures.findIndex(t=>t.uuid===F.texture),c=tex[ti];if(!c)continue;
    const P=FC[f].map(k=>{const p=[0,1,2].map(j=>+k[j]?e.to[j]+n:e.from[j]-n);if(e.rotation){const o=e.origin||[0,0,0];for(let j=0;j<3;j++)p[j]-=o[j];rot(p,1,2,e.rotation[0]);rot(p,2,0,e.rotation[1]);rot(p,0,1,e.rotation[2]);for(let j=0;j<3;j++)p[j]+=o[j]}
-     p[1]-=16;rot(p,2,0,yaw+180);rot(p,1,2,pitch);return[180-p[0]*zm*-1,180-p[1]*zm,p[2]]});
+     for(let j=0;j<3;j++)p[j]-=mid[j];rot(p,2,0,yaw+180);rot(p,1,2,pitch);return[180-p[0]*zm*-1,180-p[1]*zm,p[2]]});
    const[A,B,C]=P,ux=B[0]-A[0],uy=B[1]-A[1],vx=C[0]-A[0],vy=C[1]-A[1],det=ux*vy-uy*vx;if(Math.abs(det)<.5)continue;
    const xs=[A[0],B[0],C[0],B[0]+vx],ys=[A[1],B[1],C[1],B[1]+vy],d=pixels(c),R=m.textures[ti],sx=c.width/(R.uv_width||m.resolution.width),sy=c.height/(R.uv_height||m.resolution.height),[u0,v0,u1,v1]=F.uv;
    for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<Math.min(W,Math.ceil(Math.max(...ys)));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<Math.min(W,Math.ceil(Math.max(...xs)));x++){
@@ -3425,14 +3441,14 @@ function draw(){const W=360,out=g.createImageData(W,W),zb=new Float32Array(W*W).
     zb[q]=z;hit[q]={i,ti,tx,ty,k:sx,box:[u0*sx,v0*sy,u1*sx,v1*sy]};const sh=(f==="up"?1:f==="down"?.65:f==="north"||f==="south"?.9:.78)*(i===sel?.7:1);
     out.data.set([d.data[k]*sh,d.data[k+1]*sh,d.data[k+2]*sh+(i===sel?70:0),255],q*4)}}});
  g.putImageData(out,0,0)}
-function act(e){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*360/r.width),y=Math.floor((e.clientY-r.top)*360/r.height),h=x>=0&&y>=0&&x<360&&y<360&&hit[y*360+x];if(!h)return;
+function act(e,quiet){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*360/r.width),y=Math.floor((e.clientY-r.top)*360/r.height),h=x>=0&&y>=0&&x<360&&y<360&&hit[y*360+x];if(!h)return;
  if(tool==="sel"){sel=h.i;cubeUI();draw();return}
- const c=tex[h.ti],d=pixels(c).data,k=(h.ty*c.width+h.tx)*4;
- if(tool==="pick"){color("#"+[0,1,2].map(j=>d[k+j].toString(16).padStart(2,"0")).join(""));setTool("paint");return}
- const n=Math.max(1,Math.round(h.k*+$("ed_br").value)),[a,b,cc,dd]=h.box,x0=Math.max(Math.floor(h.tx/n)*n,Math.round(Math.min(a,cc))),y0=Math.max(Math.floor(h.ty/n)*n,Math.round(Math.min(b,dd))),x1=Math.min(Math.floor(h.tx/n)*n+n,Math.round(Math.max(a,cc))),y1=Math.min(Math.floor(h.ty/n)*n+n,Math.round(Math.max(b,dd)));
- const x2=c.getContext("2d");x2.fillStyle=$("ed_col").value;x2.fillRect(x0,y0,x1-x0,y1-y0);c.px=null;draw()}
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(tool!=="rot"){if(tool==="paint")snap();act(e)}};
-cv.onpointermove=e=>{if(!drag)return;if(tool==="rot"){yaw+=(e.clientX-drag[0])*.7;pitch=Math.max(-89,Math.min(89,pitch+(e.clientY-drag[1])*.5));drag=[e.clientX,e.clientY];draw()}else if(tool==="paint")act(e)};
+ const c=tex[h.ti];
+ if(tool==="pick"){const d=pixels(c).data,k=(h.ty*c.width+h.tx)*4;color("#"+[0,1,2].map(j=>d[k+j].toString(16).padStart(2,"0")).join(""));setTool("paint");return}
+ const n=+$("ed_br").value,[a,b,cc,dd]=h.box,x0=Math.max(Math.floor(h.tx/n)*n,Math.round(Math.min(a,cc))),y0=Math.max(Math.floor(h.ty/n)*n,Math.round(Math.min(b,dd))),x1=Math.min(Math.floor(h.tx/n)*n+n,Math.round(Math.max(a,cc))),y1=Math.min(Math.floor(h.ty/n)*n+n,Math.round(Math.max(b,dd)));
+ const x2=c.getContext("2d");x2.fillStyle=$("ed_col").value;x2.fillRect(x0,y0,x1-x0,y1-y0);c.px=null;if(!quiet)draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(tool!=="rot"){if(tool==="paint"){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*360/r.width),y=Math.floor((e.clientY-r.top)*360/r.height);if(hit[y*360+x])snap()}act(e)}};
+cv.onpointermove=e=>{if(!drag)return;if(tool==="rot"){yaw+=(e.clientX-drag[0])*.7;pitch=Math.max(-89,Math.min(89,pitch+(e.clientY-drag[1])*.5));drag=[e.clientX,e.clientY];draw()}else if(tool==="paint"){const dx=e.clientX-drag[0],dy=e.clientY-drag[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)));for(let i=1;i<=n;i++)act({clientX:drag[0]+dx*i/n,clientY:drag[1]+dy*i/n},true);drag=[e.clientX,e.clientY];draw()}};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)},{passive:false});
 const zoom=f=>{zm=Math.max(3,Math.min(48,zm*f));draw()};
@@ -3445,6 +3461,9 @@ function cubeUI(){const box=$("ed_cube"),e=m.elements[sel];box.textContent="";if
  for(const[label,size]of[["ย้าย",0],["ขนาด",1]]){const row=document.createElement("div");row.append(label+" ");for(let j=0;j<3;j++)for(const d of[-1,1])btn(row,"XYZ"[j]+(d<0?"−":"+"),()=>{if(size&&e.to[j]+d<e.from[j])return;snap();e.to[j]+=d;if(!size){e.from[j]+=d;if(e.origin)e.origin[j]+=d}draw()});box.append(row)}
  btn(box,"🗑 ลบชิ้นนี้",()=>{snap();const id=e.uuid;m.elements.splice(sel,1);const w=l=>l.filter(n=>n!==id).map(n=>typeof n==="string"?n:{...n,children:w(n.children||[])});m.outliner=w(m.outliner);sel=-1;cubeUI();draw()})}
 const out=()=>{tex.forEach((c,i)=>m.textures[i].source=c.toDataURL("image/png"));return m};
+const pbox=document.createElement("div"),lbox=document.createElement("div");$("ed_tools").before(pbox,lbox);
+chips(pbox,[["all","ทั้งหมด"],["head","หัว"],["body","ตัว"],["rarm","แขนขวา"],["larm","แขนซ้าย"],["rleg","ขาขวา"],["lleg","ขาซ้าย"],["other","อื่นๆ"]],()=>part,k=>part=k);
+chips(lbox,[["both","หลัก+เสริม"],["in","tex หลัก"],["out","tex เสริม"]],()=>layer,k=>layer=k);
 const top=$("ed_top");btn(top,"✕ ปิด",()=>$("ed").hidden=true);btn(top,"＋ cube",addCube);btn(top,"⤺ ย้อน",undo);btn(top,"ซูม −",()=>zoom(1/1.3));btn(top,"ซูม +",()=>zoom(1.3));
 btn(top,"✔ ใช้โมเดลนี้",async()=>{try{await edSet(out());$("ed").hidden=true}catch(e){say("ส่งกลับไม่ได้: "+e.message)}});
 btn(top,"⬇ .bbmodel",async()=>{try{const d=await window.claude.use("downloads");await d.save({filename:(m.name||"model")+".bbmodel",data:new Blob([JSON.stringify(out())],{type:"application/json"})})}catch(e){say("บันทึกไม่ได้: "+e.message)}});
