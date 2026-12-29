@@ -11,7 +11,7 @@
 <script>
 window.__STANDALONE=true;
 if(!(window.claude&&window.claude.use))window.claude={shim:1,use:async n=>n==="downloads"?{save:async({filename,data})=>{
-  const fn=String(filename).replace(/_addon\.zip$/,"_addon.mcaddon"),b=data instanceof Blob?data:new Blob([data]),a=document.createElement("a");
+  const fn=String(filename).replace(/_addon\.zip$/,"_addon.mcaddon").replace(/_skinpack\.zip$/,".mcpack"),b=data instanceof Blob?data:new Blob([data]),a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}}:null};
 document.addEventListener("DOMContentLoaded",()=>{["admbtn","priv"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true})});
 </script>
@@ -102,14 +102,150 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <div id="lock" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:360px;display:grid;gap:10px"><h2 style="font-size:1.2rem">🔒 ต้องล็อกอินก่อนใช้งาน</h2><p id="lockmsg" class="h"></p></div></div>
 <main>
 <div><h1>✦ Cosmos</h1><p class="s">สร้างหัว เกราะ ขา รองเท้า สำหรับ Minecraft Bedrock ความละเอียด 512 / 1024</p><p class="h" id="priv">🔎 เว็บนี้บันทึกการใช้งานเมื่อกดดาวน์โหลด: รหัสผู้ใช้แบบทึบ เวลา โหมด ช่อง และความละเอียด ไม่เก็บไฟล์หรือชื่อไอเท็มที่คุณพิมพ์ เจ้าของเว็บดูได้</p></div>
-<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button><button data-t="5">📦 หลายสกินใน addon เดียว</button></div>
+<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button><button data-t="5">📦 หลายสกินใน addon เดียว</button><button data-t="6">🎨 ปรับแต่ง</button></div>
+<div id="t6" hidden><iframe title="ปรับแต่งโมเดล" style="width:100%;height:85vh;border:0;border-radius:14px" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;th&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+body{margin:0;padding:8px;background:#22262e;color:#e8ebf0;font:14px/1.5 system-ui,&quot;Noto Sans Thai&quot;,sans-serif;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+div{min-width:0}button,input,select{font:inherit;color:inherit;background:#333947;border:1px solid #4a5264;border-radius:6px;padding:6px 9px;min-height:38px}
+button.on{background:#3e90ff;border-color:#3e90ff}.r{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;align-items:center}
+canvas{display:block;width:100%;touch-action:none;border-radius:6px}#v{background:#2d323d;aspect-ratio:1}
+input[type=number]{width:4.5em}input[type=range]{flex:1;min-width:0}#hue{-webkit-appearance:none;appearance:none;padding:0;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.sw{width:30px;min-height:30px;padding:0}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div&gt;&lt;div class=&quot;r&quot; id=&quot;tools&quot;&gt;&lt;button data-t=&quot;pen&quot; class=&quot;on&quot;&gt;✏️ ระบาย&lt;/button&gt;&lt;button data-t=&quot;fill&quot;&gt;🪣 เทหน้า&lt;/button&gt;&lt;button data-t=&quot;pick&quot;&gt;💧 ดูดสี&lt;/button&gt;&lt;button data-t=&quot;erase&quot;&gt;🧽 ลบสี&lt;/button&gt;&lt;button data-t=&quot;rot&quot;&gt;🔄 หมุน&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;label&gt;📂 เปิด .bbmodel &lt;input type=&quot;file&quot; id=&quot;fb&quot; accept=&quot;.bbmodel,.json&quot;&gt;&lt;/label&gt;&lt;label&gt;🖼️ เปิดสกิน/เท็กซ์เจอร์ PNG &lt;input type=&quot;file&quot; id=&quot;fp&quot; accept=&quot;image/png&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;slim&quot;&gt; แขนเล็ก (Alex)&lt;/label&gt;&lt;select id=&quot;layer&quot;&gt;&lt;option value=&quot;1&quot;&gt;ชั้นใน+นอก&lt;/option&gt;&lt;option value=&quot;0&quot;&gt;เฉพาะชั้นใน&lt;/option&gt;&lt;option value=&quot;2&quot;&gt;ระบายชั้นนอก&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div id=&quot;msg&quot; role=&quot;status&quot;&gt;&lt;/div&gt;
+&lt;canvas id=&quot;v&quot; width=&quot;600&quot; height=&quot;600&quot;&gt;&lt;/canvas&gt;
+&lt;div class=&quot;r&quot;&gt;ขนาดแปรง &lt;select id=&quot;brush&quot;&gt;&lt;option value=&quot;0&quot;&gt;ละเอียดสุด&lt;/option&gt;&lt;option value=&quot;0.5&quot;&gt;เล็ก&lt;/option&gt;&lt;option value=&quot;1&quot; selected&gt;กลาง&lt;/option&gt;&lt;option value=&quot;2&quot;&gt;ใหญ่&lt;/option&gt;&lt;option value=&quot;4&quot;&gt;ใหญ่มาก&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;ซูม &lt;input type=&quot;range&quot; id=&quot;zoom&quot; min=&quot;6&quot; max=&quot;50&quot; value=&quot;18&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;button id=&quot;mir&quot;&gt;🪞 กระจกเงา: ปิด&lt;/button&gt;&lt;button id=&quot;undo&quot;&gt;↶ ย้อนกลับ&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;canvas id=&quot;sv&quot; width=&quot;256&quot; height=&quot;160&quot;&gt;&lt;/canvas&gt;&lt;div class=&quot;r&quot;&gt;&lt;input type=&quot;range&quot; id=&quot;hue&quot; min=&quot;0&quot; max=&quot;359&quot; value=&quot;210&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;input type=&quot;color&quot; id=&quot;col&quot;&gt;&lt;input id=&quot;hex&quot; size=&quot;8&quot; maxlength=&quot;7&quot;&gt;&lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;sws&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;select id=&quot;sel&quot;&gt;&lt;/select&gt;&lt;button id=&quot;add&quot;&gt;＋ เพิ่ม Cube&lt;/button&gt;&lt;button id=&quot;dup&quot;&gt;คู่กระจก&lt;/button&gt;&lt;button id=&quot;del&quot;&gt;ลบ&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;ขนาด &lt;input type=&quot;number&quot; id=&quot;s0&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;s1&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;s2&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;ตำแหน่ง &lt;input type=&quot;number&quot; id=&quot;p0&quot; step=&quot;0.5&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;p1&quot; step=&quot;0.5&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;p2&quot; step=&quot;0.5&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;button id=&quot;exp&quot;&gt;⬇ ดาวน์โหลด .bbmodel&lt;/button&gt;&lt;button id=&quot;png&quot;&gt;⬇ ดาวน์โหลด PNG&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script&gt;const $=i=&gt;document.getElementById(i),F=[&quot;north&quot;,&quot;south&quot;,&quot;east&quot;,&quot;west&quot;,&quot;up&quot;,&quot;down&quot;],N=[[0,0,-1],[0,0,1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]];
+let T=[],C=[],src=null,ci=0,tool=&quot;pen&quot;,mirror=false,color=&quot;#3e90ff&quot;,yaw=30,pitch=20,hist=[],down=null,H=210,S=.76,V=1,faces=[],mid=[0,0,0],recent=[&quot;#000000&quot;,&quot;#ffffff&quot;,&quot;#e53935&quot;,&quot;#fb8c00&quot;,&quot;#fdd835&quot;,&quot;#43a047&quot;,&quot;#1e88e5&quot;,&quot;#8e24aa&quot;,&quot;#6d4c41&quot;,&quot;#f2c39b&quot;];
+const ID=new Int16Array(360000),A=new Float32Array(360000),B=new Float32Array(360000),view=document.createElement(&quot;canvas&quot;);view.width=view.height=600;
+const uid=()=&gt;&quot;10000000-1000-4000-8000-100000000000&quot;.replace(/[018]/g,c=&gt;(c^Math.random()*16&gt;&gt;c/4).toString(16));
+const say=t=&gt;$(&quot;msg&quot;).textContent=t;
+const newTex=(w,h,uw=w,uh=h)=&gt;({w,h,uw,uh,d:new ImageData(w,h)});
+function toCanvas(t){const c=document.createElement(&quot;canvas&quot;);c.width=t.w;c.height=t.h;c.getContext(&quot;2d&quot;).putImageData(t.d,0,0);return c}
+const load=url=&gt;new Promise((ok,no)=&gt;{const i=new Image;i.onload=()=&gt;ok(i);i.onerror=no;i.src=url});
+function texFrom(im,uw,uh){const t=newTex(im.width,im.height,uw||im.width,uh||im.height),g=toCanvas(t).getContext(&quot;2d&quot;);g.drawImage(im,0,0);t.d=g.getImageData(0,0,t.w,t.h);return t}
+const boxUV=(u,v,w,h,d,t)=&gt;[[u+d,v+d,u+d+w,v+d+h],[u+2*d+w,v+d,u+2*d+2*w,v+d+h],[u,v+d,u+d,v+d+h],[u+d+w,v+d,u+2*d+w,v+d+h],[u+d+w,v+d,u+d,v],[u+d+2*w,v,u+d+w,v+d]].map(uv=&gt;({uv,t,rot:0}));
+const cube=(name,from,to,f,o={})=&gt;({id:uid(),name,from,to,f,inflate:0,turns:[],outer:false,mine:false,...o});
+function skin(t){const slim=$(&quot;slim&quot;).checked,a=slim?3:4,old=t.h*2==t.w;T=[t];t.uw=64;t.uh=old?32:64;C=[];src=null;
+ const add=(n,p,s,uv,ov,inf)=&gt;{const to=p.map((v,k)=&gt;v+s[k]);C.push(cube(n,p,to,boxUV(...uv,...s,0),{box:true}));if(ov&amp;&amp;(!old||n==&quot;head&quot;))C.push(cube(n+&quot;_outer&quot;,[...p],[...to],boxUV(...ov,...s,0),{inflate:inf,outer:true}))};
+ add(&quot;head&quot;,[-4,24,-4],[8,8,8],[0,0],[32,0],.5);add(&quot;body&quot;,[-4,12,-2],[8,12,4],[16,16],[16,32],.25);
+ add(&quot;right_arm&quot;,[4,12,-2],[a,12,4],[40,16],[40,32],.25);add(&quot;left_arm&quot;,[-4-a,12,-2],[a,12,4],old?[40,16]:[32,48],[48,48],.25);
+ add(&quot;right_leg&quot;,[0,0,-2],[4,12,4],[0,16],[0,32],.25);add(&quot;left_leg&quot;,[-4,0,-2],[4,12,4],old?[0,16]:[16,48],[0,48],.25);done()}
+async function openBB(m){const res=m.resolution||{width:64,height:64},tx=[];
+ for(const t of m.textures||[]){const uw=t.uv_width||res.width,uh=t.uv_height||res.height;tx.push(t.source?texFrom(await load(t.source),uw,uh):newTex(uw,uh))}
+ const groups=Object.fromEntries((m.groups||[]).map(g=&gt;[g.uuid,g])),turns={};
+ const walk=(n,up)=&gt;{if(typeof n==&quot;string&quot;){turns[n]=up;return}const g={...groups[n.uuid],...n},r=g.rotation?[{r:g.rotation,o:g.origin||[0,0,0]},...up]:up;(n.children||[]).forEach(c=&gt;walk(c,r))};(m.outliner||[]).forEach(n=&gt;walk(n,[]));
+ const list=[];let skip=0;
+ for(const e of m.elements||[]){if(!e.from||!e.to){skip++;continue}
+  const f=F.map(n=&gt;{const s=e.faces?.[n];if(!s||s.texture==null)return null;const t=typeof s.texture==&quot;number&quot;?s.texture:(m.textures||[]).findIndex(x=&gt;x.uuid==s.texture);return tx[t]?{uv:s.uv,t,rot:s.rotation||0}:null});
+  list.push(cube(e.name,[...e.from],[...e.to],f,{id:e.uuid,inflate:e.inflate||0,turns:[...(e.rotation?[{r:e.rotation,o:e.origin||[0,0,0]}]:[]),...(turns[e.uuid]||[])],hidden:e.visibility===false,outer:/outer|layer|hat|jacket|sleeve|pants/i.test(e.name)}))}
+ if(!list.length)throw Error(&quot;ไม่พบ cube ในไฟล์นี้&quot;);T=tx;C=list;src=m;done();if(skip)say(&quot;ข้ามชิ้นแบบ mesh &quot;+skip+&quot; ชิ้น (ไฟล์ส่งออกยังเก็บไว้)&quot;)}
+function turn(p,list){for(const{r,o}of list){let[x,y,z]=p.map((v,k)=&gt;v-o[k]);const[a,b,c]=r.map(v=&gt;v*Math.PI/180);
+ [y,z]=[y*Math.cos(a)-z*Math.sin(a),y*Math.sin(a)+z*Math.cos(a)];[x,z]=[x*Math.cos(b)+z*Math.sin(b),-x*Math.sin(b)+z*Math.cos(b)];[x,y]=[x*Math.cos(c)-y*Math.sin(c),x*Math.sin(c)+y*Math.cos(c)];p=[x+o[0],y+o[1],z+o[2]]}return p}
+function quad(c,f){const[x,y,z]=c.from.map(v=&gt;v-c.inflate),[X,Y,Z]=c.to.map(v=&gt;v+c.inflate);
+ return[[[X,Y,z],[x,Y,z],[X,y,z]],[[x,Y,Z],[X,Y,Z],[x,y,Z]],[[X,Y,Z],[X,Y,z],[X,y,Z]],[[x,Y,z],[x,Y,Z],[x,y,z]],[[x,Y,z],[X,Y,z],[x,Y,Z]],[[x,y,Z],[X,y,Z],[x,y,z]]][f].map(p=&gt;turn(p,c.turns))}
+const sub=(a,b)=&gt;a.map((v,k)=&gt;v-b[k]),dot=(a,b)=&gt;a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function texel(face,a,b){const s=face.s,t=T[s.t];let[p,q]=[a,b];for(let r=s.rot;r&gt;0;r-=90)[p,q]=[q,1-p];
+ const[u,v,U,W]=s.uv,x=Math.floor((u+(U-u)*p)*t.w/t.uw),y=Math.floor((v+(W-v)*q)*t.h/t.uh);return[Math.max(0,Math.min(t.w-1,x)),Math.max(0,Math.min(t.h-1,y))]}
+function draw(){const z=+$(&quot;zoom&quot;).value,ya=yaw*Math.PI/180,p=pitch*Math.PI/180,L=+$(&quot;layer&quot;).value;
+ const rot=v=&gt;{const[x,y,w]=sub(v,mid),X=x*Math.cos(ya)-w*Math.sin(ya),W=x*Math.sin(ya)+w*Math.cos(ya);return[300-X*z,300-(y*Math.cos(p)+W*Math.sin(p))*z,W*Math.cos(p)-y*Math.sin(p)]};
+ faces=[];C.forEach((c,i)=&gt;{if(c.hidden||(c.outer&amp;&amp;!L))return;c.f.forEach((s,f)=&gt;{if(!s)return;const q=quad(c,f),e1=sub(q[1],q[0]),e2=sub(q[2],q[0]);faces.push({i,f,s,q,e1,e2,c})})});
+ const out=new ImageData(600,600),o=out.data,Z=new Float32Array(360000).fill(1e9);ID.fill(-1);
+ faces.forEach((F_,n)=&gt;{const[P,Q,R]=F_.q.map(rot),ax=Q[0]-P[0],ay=Q[1]-P[1],bx=R[0]-P[0],by=R[1]-P[1],det=ax*by-ay*bx;if(Math.abs(det)&lt;.5)return;
+  const xs=[P[0],Q[0],R[0],Q[0]+bx],ys=[P[1],Q[1],R[1],Q[1]+by],t=T[F_.s.t],ghost=L==2&amp;&amp;F_.c.outer,shade=[1,.8,.85,.85,1.05,.65][F_.f];
+  for(let y=Math.max(0,Math.floor(Math.min(...ys)));y&lt;Math.min(600,Math.max(...ys));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x&lt;Math.min(600,Math.max(...xs));x++){
+   const dx=x+.5-P[0],dy=y+.5-P[1],a=(dx*by-dy*bx)/det,b=(ax*dy-ay*dx)/det;if(a&lt;0||a&gt;1||b&lt;0||b&gt;1)continue;
+   const d=P[2]+a*(Q[2]-P[2])+b*(R[2]-P[2]),j=y*600+x;if(d&gt;=Z[j])continue;
+   const[u,v]=texel(F_,a,b),k=(v*t.w+u)*4,D=t.d.data,al=D[k+3];if(!al&amp;&amp;!ghost)continue;
+   Z[j]=d;ID[j]=n;A[j]=a;B[j]=b;const g=al?[D[k],D[k+1],D[k+2]]:((u+v)&amp;1?[120,140,170]:[95,110,140]);o.set([g[0]*shade,g[1]*shade,g[2]*shade,al||140],j*4)}});
+ view.getContext(&quot;2d&quot;).putImageData(out,0,0);const g=$(&quot;v&quot;).getContext(&quot;2d&quot;);g.clearRect(0,0,600,600);g.drawImage(view,0,0)}
+function find(e){const r=$(&quot;v&quot;).getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width|0,y=(e.clientY-r.top)*600/r.height|0,j=y*600+x;return x&gt;=0&amp;&amp;x&lt;600&amp;&amp;y&gt;=0&amp;&amp;y&lt;600&amp;&amp;ID[j]&gt;=0?{face:faces[ID[j]],a:A[j],b:B[j]}:null}
+function twin({face,a,b}){const m=face.q[0].map((v,k)=&gt;v+face.e1[k]*a+face.e2[k]*b);m[0]*=-1;
+ for(const g of faces){if(g.c.outer!=face.c.outer)continue;const d=sub(m,g.q[0]),u=dot(d,g.e1)/dot(g.e1,g.e1),v=dot(d,g.e2)/dot(g.e2,g.e2);
+  const off=d.map((x,k)=&gt;x-g.e1[k]*u-g.e2[k]*v),mf=[0,1,3,2,4,5][face.f];if(g.f==mf&amp;&amp;u&gt;=0&amp;&amp;u&lt;=1&amp;&amp;v&gt;=0&amp;&amp;v&lt;=1&amp;&amp;dot(off,off)&lt;.01)return{face:g,a:u,b:v}}}
+const rgb=c=&gt;[1,3,5].map(i=&gt;parseInt(c.slice(i,i+2),16));
+function put(face,x,y){const t=T[face.s.t];t.d.data.set(tool==&quot;erase&quot;?[0,0,0,0]:[...rgb(color),255],(y*t.w+x)*4)}
+function dab(face,a,b){const t=T[face.s.t],n=Math.max(1,Math.round($(&quot;brush&quot;).value*t.w/t.uw)),[x,y]=texel(face,a,b),[u,v,U,W]=face.s.uv,sx=t.w/t.uw,sy=t.h/t.uh;
+ for(let j=y-(n&gt;&gt;1);j&lt;y-(n&gt;&gt;1)+n;j++)for(let i=x-(n&gt;&gt;1);i&lt;x-(n&gt;&gt;1)+n;i++)if(i&gt;=Math.floor(Math.min(u,U)*sx)&amp;&amp;i&lt;Math.ceil(Math.max(u,U)*sx)&amp;&amp;j&gt;=Math.floor(Math.min(v,W)*sy)&amp;&amp;j&lt;Math.ceil(Math.max(v,W)*sy)&amp;&amp;i&gt;=0&amp;&amp;j&gt;=0&amp;&amp;i&lt;t.w&amp;&amp;j&lt;t.h)put(face,i,j)}
+function paint(h){ci=h.face.i;const t=T[h.face.s.t];
+ if(tool==&quot;pick&quot;){const[x,y]=texel(h.face,h.a,h.b),k=(y*t.w+x)*4;if(t.d.data[k+3])setColor(&quot;#&quot;+[0,1,2].map(n=&gt;t.d.data[k+n].toString(16).padStart(2,&quot;0&quot;)).join(&quot;&quot;));return}
+ for(const q of[h,mirror&amp;&amp;twin(h)]){if(!q)continue;if(tool==&quot;fill&quot;){const[u,v,U,W]=q.face.s.uv,T_=T[q.face.s.t],sx=T_.w/T_.uw,sy=T_.h/T_.uh;
+   for(let y=Math.round(Math.min(v,W)*sy);y&lt;Math.round(Math.max(v,W)*sy);y++)for(let x=Math.round(Math.min(u,U)*sx);x&lt;Math.round(Math.max(u,U)*sx);x++)put(q.face,x,y)}else dab(q.face,q.a,q.b)}
+ if(tool!=&quot;erase&quot;&amp;&amp;!recent.includes(color)){recent=[color,...recent].slice(0,16);swatches()}draw()}
+const state=()=&gt;({C:JSON.parse(JSON.stringify(C)),T:T.map(t=&gt;({...t,d:new ImageData(new Uint8ClampedArray(t.d.data),t.w,t.h)}))});
+const snap=()=&gt;{hist.push(state());if(hist.length&gt;20)hist.shift()};
+$(&quot;v&quot;).onpointerdown=e=&gt;{e.target.setPointerCapture(e.pointerId);const h=tool!=&quot;rot&quot;&amp;&amp;find(e);down={x:e.clientX,y:e.clientY,p:!!h};if(h){if(tool!=&quot;pick&quot;)snap();paint(h);fields()}};
+$(&quot;v&quot;).onpointermove=e=&gt;{if(!down)return;if(down.p){if(tool!=&quot;fill&quot;){const dx=e.clientX-down.x,dy=e.clientY-down.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));for(let k=1;k&lt;=n;k++){const h=find({clientX:down.x+dx*k/n,clientY:down.y+dy*k/n});if(h)paint(h)}}down.x=e.clientX;down.y=e.clientY}else{yaw+=(e.clientX-down.x)*.6;pitch=Math.max(-89,Math.min(89,pitch+(e.clientY-down.y)*.6));down.x=e.clientX;down.y=e.clientY;draw()}};
+$(&quot;v&quot;).onpointerup=$(&quot;v&quot;).onpointercancel=()=&gt;down=null;
+const hsv=(h,s,v)=&gt;&quot;#&quot;+[5,3,1].map(n=&gt;{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,&quot;0&quot;)}).join(&quot;&quot;);
+function svDraw(){const g=$(&quot;sv&quot;).getContext(&quot;2d&quot;);g.fillStyle=hsv(H,1,1);g.fillRect(0,0,256,160);for(const[c0,c1,x,y]of[[&quot;#fff&quot;,&quot;#fff0&quot;,256,0],[&quot;#0000&quot;,&quot;#000&quot;,0,160]]){const l=g.createLinearGradient(0,0,x,y);l.addColorStop(0,c0);l.addColorStop(1,c1);g.fillStyle=l;g.fillRect(0,0,256,160)}
+ g.strokeStyle=V&gt;.5?&quot;#000&quot;:&quot;#fff&quot;;g.beginPath();g.arc(S*256,(1-V)*160,6,0,7);g.stroke()}
+function show(){$(&quot;col&quot;).value=$(&quot;hex&quot;).value=color;$(&quot;hex&quot;).style.borderColor=color;svDraw()}
+function setColor(c){color=c.toLowerCase();const[r,g,b]=[1,3,5].map(i=&gt;parseInt(color.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b);V=M;S=M?d/M:0;if(d)H=(60*(M==r?(g-b)/d:M==g?(b-r)/d+2:(r-g)/d+4)+360)%360;$(&quot;hue&quot;).value=H;show()}
+const svAt=e=&gt;{if(!e.buttons)return;const r=$(&quot;sv&quot;).getBoundingClientRect(),cl=v=&gt;Math.max(0,Math.min(1,v));S=cl((e.clientX-r.left)/r.width);V=1-cl((e.clientY-r.top)/r.height);color=hsv(H,S,V);show()};
+$(&quot;sv&quot;).onpointerdown=e=&gt;{e.target.setPointerCapture(e.pointerId);svAt(e)};$(&quot;sv&quot;).onpointermove=svAt;
+$(&quot;hue&quot;).oninput=e=&gt;{H=+e.target.value;color=hsv(H,S,V);show()};$(&quot;col&quot;).oninput=e=&gt;setColor(e.target.value);$(&quot;hex&quot;).onchange=e=&gt;{if(/^#[0-9a-f]{6}$/i.test(e.target.value))setColor(e.target.value);else show()};
+function swatches(){$(&quot;sws&quot;).replaceChildren(...recent.map(c=&gt;{const b=document.createElement(&quot;button&quot;);b.className=&quot;sw&quot;;b.style.background=c;b.title=c;b.onclick=()=&gt;setColor(c);return b}))}
+function fields(){ci=Math.max(0,Math.min(ci,C.length-1));$(&quot;sel&quot;).replaceChildren(...C.map((c,i)=&gt;new Option(c.name||&quot;cube&quot;,i,false,i==ci)));const c=C[ci];for(let k=0;k&lt;3;k++){$(&quot;s&quot;+k).value=c.to[k]-c.from[k];$(&quot;s&quot;+k).disabled=!c.mine;$(&quot;p&quot;+k).value=c.from[k]}}
+const redo=()=&gt;{fields();draw()};
+function done(){hist=[];ci=0;const pts=C.flatMap(c=&gt;F.flatMap((_,f)=&gt;quad(c,f))),lo=[0,1,2].map(k=&gt;Math.min(...pts.map(p=&gt;p[k]))),hi=[0,1,2].map(k=&gt;Math.max(...pts.map(p=&gt;p[k])));
+ mid=lo.map((v,k)=&gt;(v+hi[k])/2);$(&quot;zoom&quot;).value=Math.min(50,430/Math.max(1,...hi.map((v,k)=&gt;v-lo[k])));say(&quot;&quot;);redo()}
+function own(s,from){const[w,h,d]=s,t=newTex(2*(w+d),d+h);for(let k=0;k&lt;t.d.data.length;k+=4)t.d.data.set([185,192,204,255],k);T.push(t);return cube(&quot;cube_new&quot;,from,from.map((v,k)=&gt;v+s[k]),boxUV(0,0,w,h,d,T.length-1),{mine:true})}
+$(&quot;add&quot;).onclick=()=&gt;{snap();C.push(own([4,4,4],[-2,Math.ceil(Math.max(...C.map(c=&gt;c.to[1]))),-2]));ci=C.length-1;redo()};
+$(&quot;dup&quot;).onclick=()=&gt;{snap();const c=C[ci],s=c.to.map((v,k)=&gt;Math.max(1,Math.round(v-c.from[k]))),n=own(s,[-c.to[0],c.from[1],c.from[2]]);C.push(n);
+ n.f.forEach((face,f)=&gt;{const g=c.f[[0,1,3,2,4,5][f]];if(!g)return;const t=T[face.t],[u,v,U,W]=face.uv;for(let y=Math.min(v,W);y&lt;Math.max(v,W);y++)for(let x=Math.min(u,U);x&lt;Math.max(u,U);x++){
+  const a=(x+.5-u)/(U-u),b=(y+.5-v)/(W-v),[sx,sy]=texel({s:g},1-a,b),o=T[g.t];t.d.data.set(o.d.data.slice((sy*o.w+sx)*4,(sy*o.w+sx)*4+4),(y*t.w+x)*4)}});ci=C.length-1;redo()};
+$(&quot;del&quot;).onclick=()=&gt;{if(C.length&lt;2)return;snap();C.splice(ci,1);redo()};
+$(&quot;undo&quot;).onclick=()=&gt;{if(hist.length){({C,T}=hist.pop());redo()}};
+$(&quot;sel&quot;).onchange=e=&gt;{ci=+e.target.value;redo()};
+for(let k=0;k&lt;3;k++){$(&quot;p&quot;+k).onchange=e=&gt;{snap();const c=C[ci],d=(+e.target.value||0)-c.from[k];c.from[k]+=d;c.to[k]+=d;redo()};
+ $(&quot;s&quot;+k).onchange=e=&gt;{snap();const c=C[ci],s=c.to.map((v,j)=&gt;v-c.from[j]);s[k]=Math.max(1,Math.min(16,Math.round(+e.target.value)||1));const old=c.f.map(f=&gt;f&amp;&amp;toCanvas(T[f.t])),uv=c.f.map(f=&gt;f.uv),n=own(s,c.from),t=T.pop(),g=toCanvas(t).getContext(&quot;2d&quot;);g.imageSmoothingEnabled=false;
+  n.f.forEach((f,j)=&gt;{const[u,v,U,W]=f.uv,[a,b,x,y]=uv[j];g.drawImage(old[j],Math.min(a,x),Math.min(b,y),Math.abs(x-a),Math.abs(y-b),Math.min(u,U),Math.min(v,W),Math.abs(U-u),Math.abs(W-v))});
+  t.d=g.getImageData(0,0,t.w,t.h);const i=c.f[0].t;T[i]=t;c.to=n.to;c.f=n.f.map(f=&gt;({...f,t:i}));redo()}}
+$(&quot;mir&quot;).onclick=e=&gt;{mirror=!mirror;e.target.textContent=&quot;🪞 กระจกเงา: &quot;+(mirror?&quot;เปิด&quot;:&quot;ปิด&quot;);e.target.classList.toggle(&quot;on&quot;,mirror)};
+$(&quot;tools&quot;).onclick=e=&gt;{const b=e.target.closest(&quot;button&quot;);if(!b)return;tool=b.dataset.t;[...$(&quot;tools&quot;).children].forEach(x=&gt;x.classList.toggle(&quot;on&quot;,x==b))};
+$(&quot;zoom&quot;).oninput=$(&quot;layer&quot;).onchange=draw;
+$(&quot;fb&quot;).onchange=async e=&gt;{const f=e.target.files[0];if(!f)return;try{await openBB(JSON.parse(await f.text()))}catch(x){say(&quot;เปิดไฟล์ไม่ได้: &quot;+x.message)}e.target.value=&quot;&quot;};
+$(&quot;fp&quot;).onchange=async e=&gt;{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const im=await load(url);
+  if(src){const i=C[ci].f.find(x=&gt;x)?.t??0,old=T[i];snap();T[i]=texFrom(im,old.uw,old.uh);draw();say(&quot;ใส่ PNG ให้โมเดลแล้ว&quot;)}
+  else if(im.width&gt;=64&amp;&amp;(im.width==im.height||im.width==2*im.height)){const t=texFrom(im),k=t.w/64;$(&quot;slim&quot;).checked=t.w==t.h&amp;&amp;!t.d.data[((20*k|0)*t.w+(54*k|0))*4+3];skin(t)}else say(&quot;สกินต้องเป็น 64×64, 64×32 หรือขนาด HD สัดส่วนเดียวกัน&quot;)}catch(x){say(&quot;เปิดรูปไม่ได้&quot;)}URL.revokeObjectURL(url);e.target.value=&quot;&quot;};
+$(&quot;slim&quot;).onchange=()=&gt;{if(src||!C.some(c=&gt;c.name==&quot;right_arm&quot;)){say(&quot;แขนเล็กใช้ได้กับโมเดลจากสกิน PNG เท่านั้น&quot;);return}snap();arms();draw()};
+function arms(){const a=$(&quot;slim&quot;).checked?3:4,old=T[0].uh==32;
+ for(const c of C){const m=/^(right|left)_arm(_outer)?$/.exec(c.name);if(!m)continue;const right=m[1]==&quot;right&quot;,out=!!m[2];
+  const uv=out?(right?[40,32]:[48,48]):(right||old?[40,16]:[32,48]);c.from[0]=right?4:-4-a;c.to[0]=c.from[0]+a;c.f=boxUV(...uv,a,12,4,0)}}
+function save(href,name){const l=document.createElement(&quot;a&quot;);l.href=href;l.download=name;l.click()}
+$(&quot;png&quot;).onclick=()=&gt;save(toCanvas(T[C[ci].f.find(x=&gt;x)?.t??0]).toDataURL(),&quot;texture.png&quot;);
+$(&quot;exp&quot;).onclick=()=&gt;{const m=src?JSON.parse(JSON.stringify(src)):{meta:{format_version:&quot;4.10&quot;,model_format:&quot;free&quot;,box_uv:false},name:&quot;cosmos_custom&quot;,resolution:{width:T[0].uw,height:T[0].uh},elements:[],outliner:[],textures:[]};
+ m.textures=T.map((t,i)=&gt;({name:&quot;texture&quot;+i+&quot;.png&quot;,id:String(i),uuid:uid(),...m.textures[i],width:t.w,height:t.h,uv_width:t.uw,uv_height:t.uh,source:toCanvas(t).toDataURL(),relative_path:undefined,path:undefined,internal:true}));
+ const had=new Map((m.elements||[]).map(e=&gt;[e.uuid,e])),ids=new Set(C.map(c=&gt;c.id)),gone=[...had.values()].filter(e=&gt;e.from&amp;&amp;!ids.has(e.uuid)).map(e=&gt;e.uuid);
+ m.elements=(m.elements||[]).filter(e=&gt;!gone.includes(e.uuid));
+ for(const c of C){let e=had.get(c.id);if(!e){e={name:c.name,type:&quot;cube&quot;,uuid:c.id,box_uv:false,origin:[0,0,0],inflate:c.inflate,faces:Object.fromEntries(F.map((n,f)=&gt;[n,c.f[f]?{uv:c.f[f].uv,texture:c.f[f].t}:{uv:[0,0,0,0],texture:null}]))};m.elements.push(e);m.outliner.push(c.id)}e.from=c.from;e.to=c.to}
+ const clean=a=&gt;a.filter(n=&gt;!gone.includes(n)).map(n=&gt;typeof n==&quot;string&quot;?n:{...n,children:clean(n.children||[])});m.outliner=clean(m.outliner||[]);
+ save(URL.createObjectURL(new Blob([JSON.stringify(m)],{type:&quot;application/octet-stream&quot;})),&quot;cosmos_custom.bbmodel&quot;)};
+swatches();setColor(color);
+const t0=newTex(64,64);for(let k=0;k&lt;64*64*4;k+=4)t0.d.data.set([185,192,204,255],k);skin(t0);
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+"></iframe></div>
 <div id="t5" hidden><div class="c"><h2>รวมหลายสกินเป็น addon เดียว</h2>
 <p>เลือก .bbmodel / .mcaddon / .mcpack ได้หลายไฟล์ แต่ละสกินจะเป็นไอเท็มแยกกันใน addon เดียว</p>
 <input type="file" id="ms_files" multiple accept=".bbmodel,.mcaddon,.mcpack,.zip">
 <div id="ms_list"></div>
 <p>ชื่อ addon <input id="ms_name" value="My Skin Pack" maxlength="60"></p>
 <p>ปก addon (ไม่บังคับ) <input type="file" id="ms_cover" accept="image/*"><br><img id="ms_cover_v" hidden alt="ตัวอย่างปก" style="width:128px;height:128px;object-fit:cover;border-radius:8px"></p>
-<p><button type="button" id="ms_go">สร้าง .mcaddon รวม</button></p><div id="ms_msg" role="status" style="white-space:pre-line"></div></div></div>
+<p><button type="button" id="ms_go">สร้าง .mcaddon รวม</button></p><div id="ms_msg" role="status" style="white-space:pre-line"></div></div><div class="c"><h2>สร้าง Skin Pack (.mcpack)</h2>
+<p>เลือก PNG สกินได้หลายรูป (64×32, 64×64 หรือ 128×128) สกินจะไปโผล่ในห้องแต่งตัวหน้า Classic Skins</p>
+<input type="file" id="sp_files" multiple accept="image/png">
+<div id="sp_list" style="display:grid;gap:8px"></div>
+<p>ชื่อแพ็ก <input id="sp_name" value="My Skins" maxlength="40"></p>
+<p><button type="button" id="sp_go">สร้าง .mcpack</button></p><div id="sp_msg" role="status" style="white-space:pre-line"></div></div>
+</div>
 <div id="t4" hidden><div class="c"><h2>รวม .bbmodel หลายไฟล์</h2>
 <p>เลือกพร้อมกัน 2 ไฟล์ขึ้นไป แต่ละโมเดลจะอยู่ในกลุ่มของตัวเอง ใช้ Texture ของตัวเอง และวางที่ตำแหน่งเดิม</p>
 <input type="file" id="mg_files" multiple accept=".bbmodel,.json">
@@ -132,10 +268,12 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <p><label><input type="checkbox" id="wp_buff"> ถือแล้วได้บัฟ</label> <div style="display:flex;flex-wrap:wrap;gap:10px 18px"><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="speed" checked>เร็ว</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="strength">แรง</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="jump_boost">กระโดดสูง</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="slow_falling">ตกช้า</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="resistance">ต้านทาน</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="regeneration">ฟื้นเลือด</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="fire_resistance">กันไฟ</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="water_breathing">หายใจใต้น้ำ</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="invisibility">ล่องหน</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="night_vision">มองกลางคืน</label><label style="white-space:nowrap"><input type="checkbox" name="wp_buffs" value="haste">ขุดเร็ว</label></div></p>
 <p>ถือ (มุมมองคนอื่น) ตำแหน่ง <input id="wp_p3" value="0 0 0" size="9"> หมุน <input id="wp_r3" value="0 0 0" size="9"> ขนาด <input id="wp_s3" value="1" size="4"></p>
 <p>ถือ (บุคคลที่ 1) ตำแหน่ง <input id="wp_p1" value="0 0 0" size="9"> หมุน <input id="wp_r1" value="0 0 0" size="9"> ขนาด <input id="wp_s1" value="1" size="4"></p>
+<p><label><input type="checkbox" id="wp_test"> ใส่ชุดทดสอบมุมมองที่ 1 (ได้อาวุธเพิ่ม 6 ท่า ไว้ลองในเกม)</label></p>
+<p>ท่าบุคคลที่ 1 สำเร็จรูป <select id="wp_fp"><option value="">กำหนดเอง</option></select></p>
 <div id="wp_pvw" hidden><div style="display:flex;flex-wrap:wrap;gap:12px"><div style="flex:1 1 260px;max-width:360px"><p>① โมเดลอาวุธ (ลากเพื่อหมุน)</p><canvas id="wp_cv" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas></div><div style="flex:1 1 260px;max-width:360px"><p>② ตัวละครถืออาวุธ</p><p id="wp_mode" style="display:flex;flex-wrap:wrap;gap:8px 14px"><span>ลากเพื่อ</span><label><input type="radio" name="wp_drag" value="pos" checked> จับย้าย</label><label><input type="radio" name="wp_drag" value="rot"> หมุนอาวุธ</label><label><input type="radio" name="wp_drag" value="z"> เอียง</label></p><p class="h">จับย้าย: ลากที่อาวุธเพื่อย้าย ลากที่ว่างเพื่อหมุนกล้อง</p><canvas id="wp_cv2" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas><div id="wp_adj"></div><p class="h">เป็นภาพจำลองโดยประมาณ ปรับตามช่อง “ถือ (มุมมองคนอื่น)” ตำแหน่งในเกมอาจต่างเล็กน้อย</p></div></div></div>
 <p style="display:flex;gap:10px;align-items:center">ปก addon <img id="wp_pack_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="wp_pack" accept="image/*"></p>
 <p style="display:flex;gap:10px;align-items:center">ปกไอเท็ม <img id="wp_icon_v" alt="" width="48" height="48" hidden style="object-fit:contain;image-rendering:pixelated"><input type="file" id="wp_icon" accept="image/*"></p>
-<p><button type="button" id="wp_go">สร้าง .mcaddon</button></p><div id="wp_msg" role="status"></div>
+<p><button type="button" id="wp_go">สร้าง .mcaddon</button></p><div id="wp_msg" role="status" style="white-space:pre-line"></div>
 </div></div>
 <div id="t2" hidden style="display:grid;gap:14px">
 <div class="c">
@@ -168,6 +306,11 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <button id="x_use" disabled>ใช้ต่อที่แท็บ "สร้าง addon"</button>
 <p class="h" id="x_msg">อัปโหลดสกินหรือ .bbmodel เพื่อเริ่ม</p>
 <ul id="x_chk" style="margin:0;padding-left:18px;font-size:.85rem;list-style:none"></ul>
+<label>หน้าอก 3D<select id="x_bust"><option value="0">ไม่ใส่</option><option value="1">เล็ก</option><option value="1.7">กลาง</option><option value="2.4">ใหญ่</option></select></label>
+<label class="chk"><input type="checkbox" id="x_waist"> เอว S</label>
+<label class="chk"><input type="checkbox" id="x_muscle"> ตัวกล้าม (ถ้าเลือก จะไม่ใช้หน้าอก/เอว S)</label>
+<button id="x_shape">ใส่ทรงให้โมเดลนี้</button>
+<p class="h" id="x_shapemsg" role="status"></p>
 <button id="vm_scan">🧪 Scan Model</button>
 <div id="vm_out" style="font-size:.85rem;word-break:break-word"></div>
 <div class="r"><button id="x_undo" disabled>↶ ย้อนกลับ</button><button id="x_reset" disabled>↺ กลับเป็นตอนโหลด</button></div>
@@ -250,6 +393,7 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <h2>② ตั้งค่า</h2>
 <label>หน้าอก 3D<select id="a_bust"><option value="0">ไม่ใส่</option><option value="1">เล็ก</option><option value="1.7">กลาง</option><option value="2.4">ใหญ่</option></select></label>
 <label class="chk"><input type="checkbox" id="a_waist"> เอว S</label>
+<label class="chk"><input type="checkbox" id="a_muscle"> ตัวกล้าม (ถ้าเลือก จะไม่ใช้หน้าอก/เอว S)</label>
 <p class="h" id="a_shapemsg" role="status"></p>
 <div class="sg" id="seg2" style="grid-template-columns:1fr 1fr"><button data-r="512">512</button><button data-r="1024" class="on">1024</button></div>
 <div class="r"><label>ชื่อไอเท็ม<input id="name" value="Custom Wear"></label><label>namespace (a-z 0-9 _)<input id="ns" value="myhead"></label></div>
@@ -560,7 +704,36 @@ let pressed=null;const syncNow=sync;
 addEventListener(&quot;pointerdown&quot;,e=>pressed=e.target,true);
 sync=()=>{const t=pressed&amp;&amp;pressed.isConnected?pressed:null,y=t&amp;&amp;t.getBoundingClientRect().top;syncNow();if(t)scrollBy(0,t.getBoundingClientRect().top-y)};
 sync();
-</script></body></html>
+</script><script>/* ซูมตัวอย่าง 3D: ปุ่ม + − / ล้อเมาส์ / สองนิ้ว (เลื่อนได้) */
+(()=>{const list=[&quot;mg_cv&quot;,&quot;wp_cv&quot;,&quot;wp_cv2&quot;,&quot;x_cv&quot;,&quot;scw&quot;,&quot;cv&quot;,&quot;view&quot;];
+for(const id of list){const el=document.getElementById(id);if(!el)continue;
+ const ref=id===&quot;x_cv&quot;?document.getElementById(&quot;x_refimg&quot;):null,els=ref?[el,ref]:[el];
+ let z=1,x=0,y=0,last=null,multi=false;const P=new Map();
+ const set=(nz,nx=x,ny=y)=>{z=Math.max(1,Math.min(6,nz));const w=el.offsetWidth,h=el.offsetHeight,mx=(z-1)*w/2,my=(z-1)*h/2;
+  x=Math.max(-mx,Math.min(mx,nx));y=Math.max(-my,Math.min(my,ny));
+  const a=(w-w/z)/2,b=(h-h/z)/2;
+  for(const t of els){t.style.scale=z>1?z:&quot;&quot;;t.style.translate=z>1?x+&quot;px &quot;+y+&quot;px&quot;:&quot;&quot;;
+   t.style.clipPath=z>1?`inset(${b-y/z}px ${a+x/z}px ${b+y/z}px ${a-x/z}px)`:&quot;&quot;}
+  label.textContent=Math.round(z*100)+&quot;%&quot;};
+ const bar=document.createElement(&quot;div&quot;);bar.style.cssText=&quot;display:flex;gap:8px;justify-content:center;align-items:center;margin:6px 0&quot;;
+ const label=document.createElement(&quot;span&quot;);label.textContent=&quot;100%&quot;;
+ const btn=(t,f)=>{const b=document.createElement(&quot;button&quot;);b.type=&quot;button&quot;;b.textContent=t;b.style.cssText=&quot;min-width:44px;min-height:36px&quot;;b.onclick=f;bar.append(b)};
+ btn(&quot;−&quot;,()=>set(z/1.3));bar.append(label);btn(&quot;+&quot;,()=>set(z*1.3));btn(&quot;รีเซ็ตซูม&quot;,()=>set(1,0,0));
+ (id===&quot;x_cv&quot;||id===&quot;scw&quot;||id===&quot;cv&quot;?el.parentNode:el).after(bar);
+ if(id===&quot;scw&quot;||id===&quot;cv&quot;){const sync=()=>bar.style.display=el.offsetWidth?&quot;flex&quot;:&quot;none&quot;;new ResizeObserver(sync).observe(el);sync()}
+ el.style.touchAction=&quot;none&quot;;
+ el.addEventListener(&quot;wheel&quot;,e=>{e.preventDefault();set(z*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+ const two=()=>{const[a,b]=[...P.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+ /* จับที่ระดับ window (capture) เพื่อไม่ให้สองนิ้วไปหมุนหรือแตะเลือกโมเดล */
+ addEventListener(&quot;pointerdown&quot;,e=>{if(!el.contains(e.target))return;P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size>1){multi=true;last=two();e.stopPropagation()}},true);
+ addEventListener(&quot;pointermove&quot;,e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(!multi)return;e.stopPropagation();
+  if(P.size<2||!last)return;const n=two();set(z*n.d/(last.d||1),x+n.x-last.x,y+n.y-last.y);last=n},true);
+ const end=e=>{if(!P.delete(e.pointerId))return;last=null;if(!P.size)multi=false};
+ addEventListener(&quot;pointerup&quot;,end,true);addEventListener(&quot;pointercancel&quot;,end,true);
+}})();
+</script>
+</body></html>
 "></iframe>
 </details>
 <script>
@@ -921,11 +1094,52 @@ function zfixBones(bones) {
 /* addon เท่านั้น: แขนเสื้อ 0.26 (ค่าของ .bbmodel) นับเป็น 0.25 ให้ zfixBones จัดระยะเหมือนเดิม · ไม่แก้ข้อมูลโมเดล */
 const addonInflate=e=>{const n=e.inflate||0;return Math.abs(n-.26)<1e-9&&/^(right|left)(Sleeve|Arm_layer)$/.test(e.name)?.25:n};
 /* หน้าอก 3D / เอว S: ตัดคิวบ์ลำตัว 8×12×4 เป็นชั้น แบ่ง UV เดิมตามความสูง (ใช้เฉพาะแท็บสร้าง addon) */
-document.addEventListener("change",e=>{if((e.target.id==="a_bust"||e.target.id==="a_waist")&&img)build()});
+document.addEventListener("change",e=>{if((e.target.id==="a_bust"||e.target.id==="a_waist"||e.target.id==="a_muscle")&&img)build()});
 function shapeEls(els){
-  const bust=+$("a_bust").value,waist=$("a_waist").checked,msg=$("a_shapemsg");
+  const bust=+$("a_bust").value,waist=$("a_waist").checked,muscle=$("a_muscle").checked,msg=$("a_shapemsg");
   if(!document.querySelector('#tabs [data-t="1"].on'))return els;
-  msg.textContent="";if(!bust&&!waist)return els;
+  msg.textContent="";if(!bust&&!waist&&!muscle)return els;
+  const{out,found}=shapeCore(els,bust,waist,muscle);
+  msg.textContent=found?"ปรับทรงลำตัวแล้ว":"ไม่พบคิวบ์ลำตัวมาตรฐาน (8×12×4) ในโมเดลนี้ จึงยังไม่ได้ปรับทรง";
+  return out}
+/* ใช้กับไฟล์ .bbmodel: ชั้นใหม่ได้ UUID ของตัวเอง และใส่เข้ากลุ่มเดิมใน outliner */
+function shapeModel(m,bust,waist,muscle){
+  if(!bust&&!waist&&!muscle)return{model:m,found:0};
+  const ids=new Map(),id=()=>"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
+  let found=0;
+  const elements=(m.elements||[]).flatMap(e=>{const r=shapeCore([e],bust,waist,muscle);if(!r.found)return[e];found++;
+    const parts=r.out.map((p,i)=>i?{...p,uuid:id()}:p);ids.set(e.uuid,parts.map(p=>p.uuid));return parts});
+  const walk=l=>l.flatMap(n=>typeof n==="string"?ids.get(n)||[n]:[{...n,children:walk(n.children||[])}]);
+  return{model:{...m,elements,outliner:walk(m.outliner||[])},found}}
+/* กล้าม: คงคิวบ์เดิมไว้ แล้วแปะก้อนนูนที่ตัด UV จากตำแหน่งเดียวกันบนสกิน */
+function muscleCore(els){
+  let found=0;
+  const out=els.flatMap(e=>{
+    if(!e.from||!e.to||(e.type&&e.type!=="cube")||Object.values(e.faces||{}).some(f=>f.rotation))return[e];
+    const[X0,Y0,Z0]=e.from,[X1,Y1,Z1]=e.to,w=X1-X0,cx=(X0+X1)/2,near=(a,b)=>Math.abs(a-b)<.05;
+    if(!near(Y0,12)||!near(Y1,24)||!near(Z1-Z0,4)||!near((Z0+Z1)/2,0))return[e];
+    const torso=near(w,8)&&near(cx,0),arm=(near(w,3)||near(w,4))&&near(Math.abs(cx),4+w/2);
+    if(!torso&&!arm)return[e];
+    found++;
+    const off=addonInflate(e),F=e.faces||{},add=[];
+    const crop=(f,p,q,a,b)=>{if(!f||!f.uv||f.texture==null)return{uv:[0,0,0,0],texture:null};const[u0,v0,u1,v1]=f.uv,du=u1-u0,dv=v1-v0;return{texture:f.texture,uv:[u0+du*p,v0+dv*a,u0+du*q,v0+dv*b]}};
+    /* x0..x1, y0..y1 บนลำตัว/แขน; f,k,l,r = ความนูน หน้า หลัง ซ้าย(-X) ขวา(+X) */
+    const lump=(x0,x1,y0,y1,f=0,k=0,l=0,r=0)=>{const a=(Y1-y1)/12,b=(Y1-y0)/12,p=(X1-x1)/w,q=(X1-x0)/w;
+      add.push({...e,box_uv:false,inflate:0,from:[x0-l-off,y0,Z0-f-off],to:[x1+r+off,y1,Z1+k+off],faces:{north:crop(F.north,p,q,a,b),south:crop(F.south,1-q,1-p,a,b),east:crop(F.east,0,1,a,b),west:crop(F.west,0,1,a,b),up:crop(F.north,p,q,a,a+1/12),down:crop(F.north,p,q,b-1/12,b)}})};
+    if(torso){
+      for(const[x0,x1]of[[-3.9,-.15],[.15,3.9]]){lump(x0,x1,19.6,23,.7);lump(x0+.35,x1-.35,20,22.6,1.1)}
+      for(const y of[13.4,15.3,17.2])for(const[x0,x1]of[[-2.1,-.15],[.15,2.1]])lump(x0,x1,y,y+1.6,.45);
+      lump(-4,4,20,23.6,0,.7,.35,.35);lump(-4,4,17,20,0,.4);lump(-2.8,2.8,23,24.6,.1,.2);
+    }else{
+      const S=.25,out=cx<0?1:0,side=(n,i)=>[out?n:i,out?i:n],big=(y0,y1,f,k,o,i)=>lump(X0,X1,y0,y1,f*S,k*S,...side(o*S,i*S)); /* S = ขนาดกล้ามแขน */
+      big(20.4,24.3,.55,.55,.9,0);big(21,23.6,.9,.9,1.3,0);
+      big(17,20.2,.65,.45,.45,0);
+      big(13.2,16.2,.35,.35,.55,0);
+    }
+    return[e,...add]});
+  return{out,found}}
+function shapeCore(els,bust,waist,muscle){
+  if(muscle)return muscleCore(els);
   let found=0;
   const out=els.flatMap(e=>{
     if(!e.from||!e.to||(e.type&&e.type!=="cube"))return[e];
@@ -940,8 +1154,7 @@ function shapeEls(els){
     for(let j=0;j<12;j++){const y=12+j;cube(W[j]+off,y-(j?0:off),y+1+(j<11?0:off),-Z[j]-off,Z[j]+off,faces((11-j)/12,(12-j)/12,true))}
     if(bust)[.5,.82,.98,1,.93,.8,.62,.42,.22].forEach((k,j)=>{const y=18+j*.5,r=Math.floor(y)-12;cube(W[r]+off,y,y+.5,-Z[r]-off-bust*k,-Z[r]-off+.05,faces((23.5-y)/12,(24-y)/12,false,true))});
     return slices});
-  msg.textContent=found?"ปรับทรงลำตัวแล้ว":"ไม่พบคิวบ์ลำตัวมาตรฐาน (8×12×4) ในโมเดลนี้ จึงยังไม่ได้ปรับทรง";
-  return out}
+  return{out,found}}
 function bbBakeRaw(id,sl){
   const AB=bbAnimBones();
   sl=shown(sl);
@@ -2061,7 +2274,7 @@ function checks(items){$("x_chk").innerHTML="";for(const[t,m]of items){const li=
 function frontMatch(){try{const S=320,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d"),im=MI[0],k=Math.min((S-8)/im.width,(S-8)/im.height);g.drawImage(im,(S-im.width*k)/2,(S-im.height*k)/2,im.width*k,im.height*k);
   const ref=g.getImageData(0,0,S,S),sv=[bb,bbImgs];bb=M;bbImgs=MI;let q;try{q=refQuads()}finally{bb=sv[0];bbImgs=sv[1]}
   const mine=raster(q,i=>MI[i]?tdata(MI[i]):null,0,0,S),r=cmp(mine,ref);return{iou:r.iou,col:1-r.col}}catch(e){return null}}
-async function useSkin(){await useSkin0();if(kindNow()!=="head"||!skinIm)return;
+async function useSkin(){await useSkin0();if(M&&!M.shaped&&(+$("x_bust").value||$("x_waist").checked||$("x_muscle").checked))setTimeout(applyShape,0);if(kindNow()!=="head"||!skinIm)return;
   const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(skinIm,0,0,64,64);
   if(g.getImageData(0,16,64,16).data.some((v,i)=>i%4===3&&v>0)){const li=document.createElement("li");li.textContent="⚠️ มีลายใต้ผังหัวที่โหมดนี้ไม่ได้ใช้ (ชิ้นเสริมจะหาย) — เลือกชนิดไฟล์เป็นต้นแบบที่ตรงกัน หรืออัปโหลด .bbmodel";$("x_chk").prepend(li)}}
 async function useSkin0(){if(kindNow()==="tpl")return useTpl();const nm=($("x_name").value||"model").replace(/[^A-Za-z0-9_\-]/g,"_")||"model";
@@ -2103,6 +2316,20 @@ async function ingest(files){if(files.every(x=>/\.png$/i.test(x.name)))files=[..
   catch(er){say("ผิดพลาด: "+er.message);return}
   if(M&&files.length>1&&!(skinIm&&kindNow()==="tpl"))await addExtras(files.slice(1))}
 $("x_file").onchange=async e=>{await ingest([...e.target.files]);e.target.value=""};
+/* เลือกแล้วใส่ทรงทันที: เก็บโมเดลก่อนใส่ทรงไว้ เปลี่ยนขนาดได้ไม่ซ้อนกัน */
+let preShape=null;
+function applyShape(){const t=x=>$("x_shapemsg").textContent=x;
+  if(!M){t("สร้างหรือเปิดโมเดลก่อน");return}
+  const bust=+$("x_bust").value,waist=$("x_waist").checked,muscle=$("x_muscle").checked,any=bust||waist||muscle;
+  const base=M.shaped&&preShape?JSON.parse(preShape):M;
+  if(!any&&!M.shaped){t("เลือกหน้าอก เอว S หรือตัวกล้ามก่อน");return}
+  const r=any?shapeModel(base,bust,waist,muscle):{model:base,found:1};
+  if(!r.found){t("ไม่พบคิวบ์ลำตัวมาตรฐาน (8×12×4) ในโมเดลนี้");return}
+  snap();if(any){preShape=JSON.stringify(base);r.model.shaped=1}M=r.model;sel=null;pk=null;changed();t(any?"ปรับทรงลำตัวแล้ว (กดย้อนกลับได้)":"เอาทรงออกแล้ว")}
+$("x_shape").onclick=applyShape;
+["x_bust","x_waist","x_muscle"].forEach(i=>$(i).addEventListener("change",()=>{if(M)applyShape()}));
+window.edGet=()=>M?JSON.parse(JSON.stringify(M)):null;
+window.edSet=async m=>{await ingest([new File([JSON.stringify(m)],(m.name||"model")+".bbmodel")])};
 window.t2ingest=async(f)=>{M=null;await ingest([f]);return M?JSON.stringify(M):null};
 $("x_make").onclick=()=>{if(skinIm)useSkin().catch(e=>say("ผิดพลาด: "+e.message))};
 $("x_kind").onchange=()=>{setKind();if(srcIm)useSkin().catch(e=>say("ผิดพลาด: "+e.message))};
@@ -2152,8 +2379,8 @@ $("x_use").onclick=()=>{if(!M)return;try{const f=new File([JSON.stringify(M)],"m
 
 window.__bbx=()=>({M,MI});
 /* ---------- สลับแท็บ ---------- */
-window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["tabs","t2","t3","t4","t5"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
-  $("t2").hidden=n!==2;$("t3").hidden=n!==3;$("t4").hidden=n!==4;$("t5").hidden=n!==5;[...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===n));if(n===2)render()};
+window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["tabs","t2","t3","t4","t5","t6"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
+  $("t2").hidden=n!==2;$("t3").hidden=n!==3;$("t4").hidden=n!==4;$("t5").hidden=n!==5;$("t6").hidden=n!==6;[...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===n));if(n===2)render()};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(+b.dataset.t)};
 $("x_slim").onchange=$("x_lay").onchange=()=>{if(skinIm&&kindNow()==="skin"){if(M)snap();useSkin().catch(e=>say("ผิดพลาด: "+e.message))}};
 })();
@@ -2946,6 +3173,9 @@ $("wp_file").addEventListener("change",async()=>{const n=++seq,f=$("wp_file").fi
   const{A,geo}=await convert(m,"preview");if(n!==seq)return;
   const keep=tex;let q;try{tex=A.c;q=geoQuads(geo)}finally{tex=keep}
   pv={q,tex:tdata(A.c)};$("wp_pvw").hidden=false;draw()}catch(e){if(n===seq)$("wp_msg").textContent=e.message}});
+const FP=[["4 -14 4","90 60 -40","1.5"],["4 -14 4","90 60 -40","1"],["0 8 0","0 0 0","1"],["8 8 0","0 0 0","1"],["-8 8 0","0 0 0","1"],["0 8 -8","0 0 0","1"]];
+FP.forEach((v,i)=>$("wp_fp").add(new Option("ท่าทดสอบ "+(i+1),i)));
+$("wp_fp").onchange=e=>{const v=FP[e.target.value];if(v&&e.target.value!=="")[$("wp_p1").value,$("wp_r1").value,$("wp_s1").value]=v};
 const picked=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(e=>e.value);
 async function build(m){
   const fitTo=(c,n)=>{const d=document.createElement("canvas");d.width=d.height=n;const g=d.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(c,0,0,n,n);return d};
@@ -2953,7 +3183,9 @@ async function build(m){
  if(!(dmg>=0))throw new Error("ดาเมจต้องไม่ติดลบ");
  const{A,geo}=await convert(m,id),z=new JSZip(),J=o=>JSON.stringify(o,null,2);
  const png=c=>new Promise(r=>c.toBlob(r,"image/png")),icon=document.createElement("canvas");icon.width=icon.height=32;const ig=icon.getContext("2d");ig.imageSmoothingEnabled=false;
- const f=A.T[0].im,s=Math.min(32/f.width,32/f.height);ig.drawImage(f,0,0,f.width*s,f.height*s);
+ icon.width=icon.height=128;{const keep=tex;let best=null,most=-1;try{tex=A.c;const q=geoQuads(geo),td=tdata(A.c);
+   for(const[y,p]of[[90,0],[0,0],[0,90]]){const im=raster(q,()=>td,y,p,128);let n=0;for(let i=3;i<im.data.length;i+=4)if(im.data[i])n++;if(n>most){most=n;best=im}}}finally{tex=keep}
+  ig.putImageData(best,0,0)}
  const manifest=(name,h,mods,deps)=>({format_version:2,header:{name,description:title,uuid:h,version:[1,0,0],min_engine_version:[1,21,100]},modules:mods,dependencies:deps});
  const rpU=uuid(),bpU=uuid(),mod=t=>({type:t,uuid:uuid(),version:[1,0,0]});
  z.file("RP/manifest.json",J(manifest(title+" RP",rpU,[mod("resources")],[])));
@@ -2969,13 +3201,20 @@ async function build(m){
  z.file("RP/animations/"+ns+".json",J({format_version:"1.8.0",animations:{["animation."+ns+".third"]:an("wp_p3","wp_r3","wp_s3"),["animation."+ns+".first"]:an("wp_p1","wp_r1","wp_s1")}}));
  z.file("RP/attachables/"+ns+".json",J({format_version:"1.10.0","minecraft:attachable":{description:{identifier:full,materials:{default:"entity_alphatest"},textures:{default:"textures/entity/"+ns},geometry:{default:"geometry."+id},
   animations:{third:"animation."+ns+".third",first:"animation."+ns+".first"},scripts:{animate:[{first:"context.is_first_person"},{third:"!context.is_first_person"}]},render_controllers:["controller.render.item_default"]}}}));
+ if($("wp_test").checked){const item=JSON.parse(await z.file("BP/items/weapon.json").async("string")),att=JSON.parse(await z.file("RP/attachables/"+ns+".json").async("string"));
+  FP.forEach(([p,r,sc],i)=>{const n=i+1,tid=ns+":test"+n,aid="animation."+ns+".first"+n,it=structuredClone(item),at=structuredClone(att),d=at["minecraft:attachable"].description;
+   it["minecraft:item"].description.identifier=tid;it["minecraft:item"].components["minecraft:display_name"].value="ทดสอบ "+n;
+   d.identifier=tid;d.animations.first=aid;
+   const v=s=>s.split(" ").map(Number),pos=v(p);pos[1]+=24;
+   z.file("BP/items/test"+n+".json",J(it));z.file("RP/attachables/"+ns+"_test"+n+".json",J(at));
+   z.file("RP/animations/"+ns+"_test"+n+".json",J({format_version:"1.8.0",animations:{[aid]:{loop:true,bones:{grip:{position:pos,rotation:v(r),scale:Number(sc)}}}}}))});}
  return{blob:await z.generateAsync({type:"blob",compression:"DEFLATE"}),name:title.replace(/[^\p{L}\p{M}\p{N}_-]/gu,"_")+".mcaddon",full};
 }
 $("wp_go").onclick=async()=>{try{
  const f=$("wp_file").files[0];if(!f)throw new Error("เลือกโมเดลอาวุธก่อน");if(!window.JSZip)throw new Error("ยังโหลด JSZip ไม่ได้");
  let m;try{m=JSON.parse(await f.text())}catch{throw new Error("อ่านไฟล์ไม่ได้")}if(!m.meta||!Array.isArray(m.elements))throw new Error("ไม่ใช่ .bbmodel");
  const r=await build(m),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([r.blob],{type:"application/octet-stream"}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- $("wp_msg").textContent="สร้างแล้ว ในเกมใช้คำสั่ง /give @s "+r.full;
+ $("wp_msg").textContent="สร้างแล้ว ในเกมใช้คำสั่ง /give @s "+r.full+($("wp_test").checked?"\nท่าทดสอบ: /give @s "+r.full.replace(/weapon$/,"test1")+" (เปลี่ยนเลข 1-6)":"");
 }catch(e){$("wp_msg").textContent=e.message}};
 })();
 </script>
@@ -3082,6 +3321,134 @@ el("ms_go").onclick=async()=>{const msg=el("ms_msg"),btn=el("ms_go");btn.disable
  await saveFile(ns+"_addon.zip",await z.generateAsync({type:"blob",compression:"DEFLATE"}),(title.replace(/[^\p{L}\p{M}\p{N}_-]/gu,"_")||ns)+".mcaddon");
  msg.textContent="รวมได้ "+done.length+" สกิน\n"+done.join("\n")+(skipped.length?"\n\nหมายเหตุ:\n"+skipped.join("\n"):"");
 }catch(e){msg.textContent="ผิดพลาด: "+e.message}finally{btn.disabled=false}};
+})();</script>
+<script>
+(()=>{
+const q=id=>document.getElementById(id);let skins=[];
+const id4=()=>{try{return crypto.randomUUID()}catch(e){return"xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g,()=>(Math.random()*16|0).toString(16))}};
+const clean=t=>t.replace(/[\r\n=#%]+/g," ").trim();
+const load=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
+const isSlim=im=>{if(im.width!==im.height)return false;const k=im.width/64,c=document.createElement("canvas");c.width=c.height=im.width;const g=c.getContext("2d");g.drawImage(im,0,0);
+  const d=g.getImageData(54*k,20*k,2*k,12*k).data;for(let i=3;i<d.length;i+=4)if(d[i])return false;return true};
+q("sp_files").onchange=async e=>{skins=[];q("sp_list").textContent="";const bad=[];q("sp_go").disabled=true;
+  for(const f of e.target.files){try{const im=await load(f),w=im.width,h=im.height;
+    if(!((w===64&&(h===32||h===64))||(w===128&&h===128)))throw 0;
+    const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+    const pic=new Image();pic.src=URL.createObjectURL(f);pic.alt="";pic.style.cssText="width:48px;height:48px;image-rendering:pixelated;object-fit:contain";
+    const nm=document.createElement("input");nm.value=f.name.replace(/\.png$/i,"").slice(0,40);nm.setAttribute("aria-label","ชื่อสกิน");
+    const sel=document.createElement("select");sel.setAttribute("aria-label","แบบแขน");sel.add(new Option("แขนปกติ","geometry.humanoid.custom"));sel.add(new Option("แขนเล็ก","geometry.humanoid.customSlim"));sel.selectedIndex=isSlim(im)?1:0;
+    row.append(pic,nm,sel);q("sp_list").append(row);skins.push({f,nm,sel})}catch(_){bad.push(f.name)}}
+  q("sp_go").disabled=false;q("sp_msg").textContent=bad.length?"ข้ามไฟล์ที่ขนาดไม่ถูกต้องหรือเปิดไม่ได้: "+bad.join(", "):""};
+q("sp_go").onclick=async()=>{const m=q("sp_msg");if(!skins.length){m.textContent="เลือกไฟล์ PNG ก่อน";return}
+  try{const title=clean(q("sp_name").value)||"My Skins",key="sp"+id4().replace(/-/g,"").slice(0,10),z=new JSZip(),lang=["skinpack."+key+"="+title];
+    const list=skins.map((s,i)=>{const n="s"+(i+1);z.file(n+".png",s.f);lang.push("skin."+key+"."+n+"="+(clean(s.nm.value)||n));return{localization_name:n,geometry:s.sel.value,texture:n+".png",type:"free"}});
+    z.file("manifest.json",JSON.stringify({format_version:1,header:{name:title,uuid:id4(),version:[1,0,0]},modules:[{type:"skin_pack",uuid:id4(),version:[1,0,0]}]},null,2));
+    z.file("skins.json",JSON.stringify({serialize_name:key,localization_name:key,skins:list},null,2));
+    z.file("texts/en_US.lang",lang.join("\n"));z.file("texts/languages.json",'["en_US"]');
+    const file=title.replace(/[\\/:*?"<>|]/g,"")||"skins";
+    await saveFile(file+"_skinpack.zip",await z.generateAsync({type:"blob"}),file+".mcpack");
+    m.textContent="สร้างแล้ว "+list.length+" สกิน\nเปิดไฟล์ .mcpack ด้วย Minecraft (ถ้าได้ไฟล์ .zip ให้เปลี่ยนนามสกุลเป็น .mcpack ก่อน)\nแล้วไปที่ห้องแต่งตัว > Classic Skins"}
+  catch(e){m.textContent="สร้างไม่สำเร็จ: "+(e&&e.message||e)}};
+})();
+</script>
+<script>/* ซูมตัวอย่าง 3D: ปุ่ม + − / ล้อเมาส์ / สองนิ้ว (เลื่อนได้) */
+(()=>{const list=["mg_cv","wp_cv","wp_cv2","x_cv","scw","cv","view"];
+for(const id of list){const el=document.getElementById(id);if(!el)continue;
+ const ref=id==="x_cv"?document.getElementById("x_refimg"):null,els=ref?[el,ref]:[el];
+ let z=1,x=0,y=0,last=null,multi=false;const P=new Map();
+ const set=(nz,nx=x,ny=y)=>{z=Math.max(1,Math.min(6,nz));const w=el.offsetWidth,h=el.offsetHeight,mx=(z-1)*w/2,my=(z-1)*h/2;
+  x=Math.max(-mx,Math.min(mx,nx));y=Math.max(-my,Math.min(my,ny));
+  const a=(w-w/z)/2,b=(h-h/z)/2;
+  for(const t of els){t.style.scale=z>1?z:"";t.style.translate=z>1?x+"px "+y+"px":"";
+   t.style.clipPath=z>1?`inset(${b-y/z}px ${a+x/z}px ${b+y/z}px ${a-x/z}px)`:""}
+  label.textContent=Math.round(z*100)+"%"};
+ const bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;justify-content:center;align-items:center;margin:6px 0";
+ const label=document.createElement("span");label.textContent="100%";
+ const btn=(t,f)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.style.cssText="min-width:44px;min-height:36px";b.onclick=f;bar.append(b)};
+ btn("−",()=>set(z/1.3));bar.append(label);btn("+",()=>set(z*1.3));btn("รีเซ็ตซูม",()=>set(1,0,0));
+ (id==="x_cv"||id==="scw"||id==="cv"?el.parentNode:el).after(bar);
+ if(id==="scw"||id==="cv"){const sync=()=>bar.style.display=el.offsetWidth?"flex":"none";new ResizeObserver(sync).observe(el);sync()}
+ el.style.touchAction="none";
+ el.addEventListener("wheel",e=>{e.preventDefault();set(z*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+ const two=()=>{const[a,b]=[...P.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+ /* จับที่ระดับ window (capture) เพื่อไม่ให้สองนิ้วไปหมุนหรือแตะเลือกโมเดล */
+ addEventListener("pointerdown",e=>{if(!el.contains(e.target))return;P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size>1){multi=true;last=two();e.stopPropagation()}},true);
+ addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(!multi)return;e.stopPropagation();
+  if(P.size<2||!last)return;const n=two();set(z*n.d/(last.d||1),x+n.x-last.x,y+n.y-last.y);last=n},true);
+ const end=e=>{if(!P.delete(e.pointerId))return;last=null;if(!P.size)multi=false};
+ addEventListener("pointerup",end,true);addEventListener("pointercancel",end,true);
+}})();
+</script>
+<button id="edopen" type="button" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50">🎨 ปรับแต่ง</button>
+<div id="ed" hidden style="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 24px">
+<div style="max-width:520px;margin:auto;display:grid;gap:8px">
+<div id="ed_top"></div><canvas id="ed_cv" width="360" height="360" style="width:100%;touch-action:none;border:1px solid var(--bd);image-rendering:pixelated"></canvas>
+<div id="ed_tools"></div>
+<div><input type="color" id="ed_col" value="#e04040" style="width:64px;height:40px"> <input id="ed_hex" size="8" value="#e04040"> แปรง <select id="ed_br"><option>1</option><option>2</option><option>4</option></select></div>
+<div id="ed_pal" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+<div id="ed_cube"></div><p id="ed_msg" role="status"></p></div></div>
+<script>(()=>{
+const $=i=>document.getElementById(i),cv=$("ed_cv"),g=cv.getContext("2d");
+let m,tex=[],tool="rot",yaw=30,pitch=20,zm=8,sel=-1,hist=[],hit=[],drag=null;
+const say=t=>$("ed_msg").textContent=t;
+const btn=(box,t,f)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.style.margin="2px";b.onclick=f;box.append(b);return b};
+const color=c=>{$("ed_col").value=$("ed_hex").value=c};
+$("ed_col").oninput=e=>color(e.target.value);
+$("ed_hex").onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))color(e.target.value.toLowerCase())};
+for(const c of ["#000000","#555555","#aaaaaa","#ffffff","#e04040","#f08030","#f5d040","#60c040","#30b0a0","#4090e0","#4050c0","#9050c0","#e060a0","#8a5a3a","#d9a47c","#f7d7bd"]){const b=btn($("ed_pal"),"",()=>color(c));b.style.cssText="width:36px;height:36px;min-height:0;padding:0;background:"+c}
+const T={};for(const[k,t]of[["rot","🔄 หมุน"],["paint","🖌 ระบาย"],["pick","💧 ดูดสี"],["sel","👆 เลือกชิ้น"]])T[k]=btn($("ed_tools"),t,()=>setTool(k));
+function setTool(k){tool=k;for(const i in T)T[i].style.outline=i===k?"3px solid var(--ac)":""}
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ok(c)};i.onerror=no;i.src=src});
+const pixels=c=>c.px||(c.px=c.getContext("2d").getImageData(0,0,c.width,c.height));
+const blank=()=>({meta:{format_version:"4.10",model_format:"free",box_uv:false},name:"model",resolution:{width:64,height:64},elements:[],outliner:[],textures:[]});
+async function open(){try{m=window.edGet&&edGet()||blank();tex=[];for(const t of m.textures||[])tex.push(await load(t.source));
+ if(!tex.length){const c=document.createElement("canvas");c.width=m.resolution.width;c.height=m.resolution.height;tex=[c];m.textures=[{name:"texture.png",id:"0",uuid:uid(),source:c.toDataURL()}]}
+ hist=[];sel=-1;$("ed").hidden=false;say("");setTool("rot");cubeUI();draw()}catch(e){alert("เปิดโมเดลไม่ได้: "+e.message)}}
+const uid=()=>"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
+const snap=()=>{hist.push({m:JSON.stringify(m),t:tex.map(c=>({w:c.width,h:c.height,d:c.getContext("2d").getImageData(0,0,c.width,c.height)}))});if(hist.length>12)hist.shift()};
+function undo(){const h=hist.pop();if(!h)return;m=JSON.parse(h.m);tex=h.t.map(t=>{const c=document.createElement("canvas");c.width=t.w;c.height=t.h;c.getContext("2d").putImageData(t.d,0,0);return c});sel=-1;cubeUI();draw()}
+const rot=(p,a,b,d)=>{const r=d*Math.PI/180,c=Math.cos(r),s=Math.sin(r),x=p[a],y=p[b];p[a]=x*c-y*s;p[b]=x*s+y*c};
+/* มุมแต่ละหน้า: [ซ้ายบน, ขวาบน, ซ้ายล่าง] 0=from 1=to */
+const FC={north:["110","010","100"],south:["011","111","001"],east:["111","110","101"],west:["010","011","000"],up:["010","110","011"],down:["001","101","000"]};
+function draw(){const W=360,out=g.createImageData(W,W),zb=new Float32Array(W*W).fill(-1e9);hit=new Array(W*W);
+ m.elements.forEach((e,i)=>{if(!e.from||!e.to||e.visibility===false)return;const n=e.inflate||0;
+  for(const f in FC){const F=e.faces&&e.faces[f];if(!F||F.texture==null||!F.uv)continue;const ti=typeof F.texture==="number"?F.texture:m.textures.findIndex(t=>t.uuid===F.texture),c=tex[ti];if(!c)continue;
+   const P=FC[f].map(k=>{const p=[0,1,2].map(j=>+k[j]?e.to[j]+n:e.from[j]-n);if(e.rotation){const o=e.origin||[0,0,0];for(let j=0;j<3;j++)p[j]-=o[j];rot(p,1,2,e.rotation[0]);rot(p,2,0,e.rotation[1]);rot(p,0,1,e.rotation[2]);for(let j=0;j<3;j++)p[j]+=o[j]}
+     p[1]-=16;rot(p,2,0,yaw+180);rot(p,1,2,pitch);return[180-p[0]*zm*-1,180-p[1]*zm,p[2]]});
+   const[A,B,C]=P,ux=B[0]-A[0],uy=B[1]-A[1],vx=C[0]-A[0],vy=C[1]-A[1],det=ux*vy-uy*vx;if(Math.abs(det)<.5)continue;
+   const xs=[A[0],B[0],C[0],B[0]+vx],ys=[A[1],B[1],C[1],B[1]+vy],d=pixels(c),R=m.textures[ti],sx=c.width/(R.uv_width||m.resolution.width),sy=c.height/(R.uv_height||m.resolution.height),[u0,v0,u1,v1]=F.uv;
+   for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<Math.min(W,Math.ceil(Math.max(...ys)));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<Math.min(W,Math.ceil(Math.max(...xs)));x++){
+    const dx=x+.5-A[0],dy=y+.5-A[1],a=(dx*vy-dy*vx)/det,b=(ux*dy-uy*dx)/det;if(a<0||a>=1||b<0||b>=1)continue;
+    const z=A[2]+a*(B[2]-A[2])+b*(C[2]-A[2]),q=y*W+x;if(z<=zb[q])continue;
+    const tx=Math.floor((u0+(u1-u0)*a)*sx),ty=Math.floor((v0+(v1-v0)*b)*sy),k=(ty*c.width+tx)*4;if(d.data[k+3]<8)continue;
+    zb[q]=z;hit[q]={i,ti,tx,ty,k:sx,box:[u0*sx,v0*sy,u1*sx,v1*sy]};const sh=(f==="up"?1:f==="down"?.65:f==="north"||f==="south"?.9:.78)*(i===sel?.7:1);
+    out.data.set([d.data[k]*sh,d.data[k+1]*sh,d.data[k+2]*sh+(i===sel?70:0),255],q*4)}}});
+ g.putImageData(out,0,0)}
+function act(e){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*360/r.width),y=Math.floor((e.clientY-r.top)*360/r.height),h=x>=0&&y>=0&&x<360&&y<360&&hit[y*360+x];if(!h)return;
+ if(tool==="sel"){sel=h.i;cubeUI();draw();return}
+ const c=tex[h.ti],d=pixels(c).data,k=(h.ty*c.width+h.tx)*4;
+ if(tool==="pick"){color("#"+[0,1,2].map(j=>d[k+j].toString(16).padStart(2,"0")).join(""));setTool("paint");return}
+ const n=Math.max(1,Math.round(h.k*+$("ed_br").value)),[a,b,cc,dd]=h.box,x0=Math.max(Math.floor(h.tx/n)*n,Math.round(Math.min(a,cc))),y0=Math.max(Math.floor(h.ty/n)*n,Math.round(Math.min(b,dd))),x1=Math.min(Math.floor(h.tx/n)*n+n,Math.round(Math.max(a,cc))),y1=Math.min(Math.floor(h.ty/n)*n+n,Math.round(Math.max(b,dd)));
+ const x2=c.getContext("2d");x2.fillStyle=$("ed_col").value;x2.fillRect(x0,y0,x1-x0,y1-y0);c.px=null;draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(tool!=="rot"){if(tool==="paint")snap();act(e)}};
+cv.onpointermove=e=>{if(!drag)return;if(tool==="rot"){yaw+=(e.clientX-drag[0])*.7;pitch=Math.max(-89,Math.min(89,pitch+(e.clientY-drag[1])*.5));drag=[e.clientX,e.clientY];draw()}else if(tool==="paint")act(e)};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)},{passive:false});
+const zoom=f=>{zm=Math.max(3,Math.min(48,zm*f));draw()};
+function addCube(){snap();const rw=m.resolution.width,rh=m.resolution.height,t=Math.max(1,Math.floor(rw/4)),col=Math.min(4,Math.floor(rw/t)),add=Math.ceil(6/col)*t,c=tex[0],ky=c.height/rh,n=document.createElement("canvas");
+ n.width=c.width;n.height=Math.round((rh+add)*ky);const x=n.getContext("2d");x.drawImage(c,0,0);x.fillStyle=$("ed_col").value;x.fillRect(0,c.height,n.width,n.height-c.height);tex[0]=n;m.resolution.height=rh+add;
+ if(m.textures[0].uv_height)m.textures[0].uv_height=rh+add;
+ const faces={};Object.keys(FC).forEach((f,i)=>{const u=i%col*t,v=rh+Math.floor(i/col)*t;faces[f]={uv:[u,v,u+t,v+t],texture:0}});
+ const e={name:"cube",uuid:uid(),type:"cube",box_uv:false,from:[-2,14,-8],to:[2,18,-4],origin:[0,16,-6],faces};m.elements.push(e);m.outliner.push(e.uuid);sel=m.elements.length-1;cubeUI();draw()}
+function cubeUI(){const box=$("ed_cube"),e=m.elements[sel];box.textContent="";if(!e||!e.from){box.textContent="แตะ 👆 เลือกชิ้น เพื่อย้าย ปรับขนาด หรือลบ";return}
+ for(const[label,size]of[["ย้าย",0],["ขนาด",1]]){const row=document.createElement("div");row.append(label+" ");for(let j=0;j<3;j++)for(const d of[-1,1])btn(row,"XYZ"[j]+(d<0?"−":"+"),()=>{if(size&&e.to[j]+d<e.from[j])return;snap();e.to[j]+=d;if(!size){e.from[j]+=d;if(e.origin)e.origin[j]+=d}draw()});box.append(row)}
+ btn(box,"🗑 ลบชิ้นนี้",()=>{snap();const id=e.uuid;m.elements.splice(sel,1);const w=l=>l.filter(n=>n!==id).map(n=>typeof n==="string"?n:{...n,children:w(n.children||[])});m.outliner=w(m.outliner);sel=-1;cubeUI();draw()})}
+const out=()=>{tex.forEach((c,i)=>m.textures[i].source=c.toDataURL("image/png"));return m};
+const top=$("ed_top");btn(top,"✕ ปิด",()=>$("ed").hidden=true);btn(top,"＋ cube",addCube);btn(top,"⤺ ย้อน",undo);btn(top,"ซูม −",()=>zoom(1/1.3));btn(top,"ซูม +",()=>zoom(1.3));
+btn(top,"✔ ใช้โมเดลนี้",async()=>{try{await edSet(out());$("ed").hidden=true}catch(e){say("ส่งกลับไม่ได้: "+e.message)}});
+btn(top,"⬇ .bbmodel",async()=>{try{const d=await window.claude.use("downloads");await d.save({filename:(m.name||"model")+".bbmodel",data:new Blob([JSON.stringify(out())],{type:"application/json"})})}catch(e){say("บันทึกไม่ได้: "+e.message)}});
+$("edopen").onclick=open;
 })();</script>
 </body>
 </html>
