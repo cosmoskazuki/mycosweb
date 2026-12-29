@@ -1,0 +1,11 @@
+name = "flat-hat-b3eb"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ORIGIN = "https://cosmoskazuki.github.io"
+
+[[kv_namespaces]]
+binding = "LIMIT"
+id = "a3be744e9182448c8dd5436a905a1908"
