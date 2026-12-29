@@ -102,7 +102,14 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <div id="lock" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:360px;display:grid;gap:10px"><h2 style="font-size:1.2rem">🔒 ต้องล็อกอินก่อนใช้งาน</h2><p id="lockmsg" class="h"></p></div></div>
 <main>
 <div><h1>✦ Cosmos</h1><p class="s">สร้างหัว เกราะ ขา รองเท้า สำหรับ Minecraft Bedrock ความละเอียด 512 / 1024</p><p class="h" id="priv">🔎 เว็บนี้บันทึกการใช้งานเมื่อกดดาวน์โหลด: รหัสผู้ใช้แบบทึบ เวลา โหมด ช่อง และความละเอียด ไม่เก็บไฟล์หรือชื่อไอเท็มที่คุณพิมพ์ เจ้าของเว็บดูได้</p></div>
-<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button></div>
+<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button><button data-t="5">📦 หลายสกินใน addon เดียว</button></div>
+<div id="t5" hidden><div class="c"><h2>รวมหลายสกินเป็น addon เดียว</h2>
+<p>เลือก .bbmodel / .mcaddon / .mcpack ได้หลายไฟล์ แต่ละสกินจะเป็นไอเท็มแยกกันใน addon เดียว</p>
+<input type="file" id="ms_files" multiple accept=".bbmodel,.mcaddon,.mcpack,.zip">
+<div id="ms_list"></div>
+<p>ชื่อ addon <input id="ms_name" value="My Skin Pack" maxlength="60"></p>
+<p>ปก addon (ไม่บังคับ) <input type="file" id="ms_cover" accept="image/*"><br><img id="ms_cover_v" hidden alt="ตัวอย่างปก" style="width:128px;height:128px;object-fit:cover;border-radius:8px"></p>
+<p><button type="button" id="ms_go">สร้าง .mcaddon รวม</button></p><div id="ms_msg" role="status" style="white-space:pre-line"></div></div></div>
 <div id="t4" hidden><div class="c"><h2>รวม .bbmodel หลายไฟล์</h2>
 <p>เลือกพร้อมกัน 2 ไฟล์ขึ้นไป แต่ละโมเดลจะอยู่ในกลุ่มของตัวเอง ใช้ Texture ของตัวเอง และวางที่ตำแหน่งเดิม</p>
 <input type="file" id="mg_files" multiple accept=".bbmodel,.json">
@@ -241,6 +248,9 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 
 <div class="c">
 <h2>② ตั้งค่า</h2>
+<label>หน้าอก 3D<select id="a_bust"><option value="0">ไม่ใส่</option><option value="1">เล็ก</option><option value="1.7">กลาง</option><option value="2.4">ใหญ่</option></select></label>
+<label class="chk"><input type="checkbox" id="a_waist"> เอว S</label>
+<p class="h" id="a_shapemsg" role="status"></p>
 <div class="sg" id="seg2" style="grid-template-columns:1fr 1fr"><button data-r="512">512</button><button data-r="1024" class="on">1024</button></div>
 <div class="r"><label>ชื่อไอเท็ม<input id="name" value="Custom Wear"></label><label>namespace (a-z 0-9 _)<input id="ns" value="myhead"></label></div>
 <p class="h">สวมใส่ที่ส่วนไหน</p>
@@ -910,6 +920,28 @@ function zfixBones(bones) {
 }
 /* addon เท่านั้น: แขนเสื้อ 0.26 (ค่าของ .bbmodel) นับเป็น 0.25 ให้ zfixBones จัดระยะเหมือนเดิม · ไม่แก้ข้อมูลโมเดล */
 const addonInflate=e=>{const n=e.inflate||0;return Math.abs(n-.26)<1e-9&&/^(right|left)(Sleeve|Arm_layer)$/.test(e.name)?.25:n};
+/* หน้าอก 3D / เอว S: ตัดคิวบ์ลำตัว 8×12×4 เป็นชั้น แบ่ง UV เดิมตามความสูง (ใช้เฉพาะแท็บสร้าง addon) */
+document.addEventListener("change",e=>{if((e.target.id==="a_bust"||e.target.id==="a_waist")&&img)build()});
+function shapeEls(els){
+  const bust=+$("a_bust").value,waist=$("a_waist").checked,msg=$("a_shapemsg");
+  if(!document.querySelector('#tabs [data-t="1"].on'))return els;
+  msg.textContent="";if(!bust&&!waist)return els;
+  let found=0;
+  const out=els.flatMap(e=>{
+    if(!e.from||!e.to||(e.type&&e.type!=="cube"))return[e];
+    const d=[0,1,2].map(i=>Math.abs(e.to[i]-e.from[i])),x=(e.from[0]+e.to[0])/2,z=(e.from[2]+e.to[2])/2,y0=Math.min(e.from[1],e.to[1]);
+    if([8,12,4].some((v,i)=>Math.abs(d[i]-v)>.05)||Math.abs(y0-12)>.05||Math.abs(x)>.05||Math.abs(z)>.05||Object.values(e.faces||{}).some(f=>f.rotation))return[e];
+    found++;
+    const off=addonInflate(e),F=e.faces||{},slices=[];
+    const W=waist?[4,3.85,3.5,3.2,3,3,3.2,3.5,3.8,4,4,4]:Array(12).fill(4),Z=waist?[2,1.95,1.85,1.75,1.7,1.7,1.8,1.9,2,2,2,2]:Array(12).fill(2);
+    const part=(f,a,b,u)=>{if(!f||!f.uv||f.texture==null)return{uv:[0,0,0,0],texture:null};const[u0,v0,u1,v1]=f.uv,[p,q]=u||[0,1],h=v1-v0,w=u1-u0;return{texture:f.texture,uv:[u0+w*p,v0+h*a,u0+w*q,v0+h*b]}};
+    const faces=(a,b,back,side)=>{const s=Math.min(1/12,b-a);return{north:part(F.north,a,b),south:back?part(F.south,a,b):part(),east:part(F.east,a,b,side&&[.75,1]),west:part(F.west,a,b,side&&[0,.25]),up:part(F.north,a+s,a),down:part(F.north,b-s,b)}};
+    const cube=(w,y,top,z0,z1,fc)=>slices.push({...e,box_uv:false,inflate:0,from:[-w,y,z0],to:[w,top,z1],faces:fc});
+    for(let j=0;j<12;j++){const y=12+j;cube(W[j]+off,y-(j?0:off),y+1+(j<11?0:off),-Z[j]-off,Z[j]+off,faces((11-j)/12,(12-j)/12,true))}
+    if(bust)[.5,.82,.98,1,.93,.8,.62,.42,.22].forEach((k,j)=>{const y=18+j*.5,r=Math.floor(y)-12;cube(W[r]+off,y,y+.5,-Z[r]-off-bust*k,-Z[r]-off+.05,faces((23.5-y)/12,(24-y)/12,false,true))});
+    return slices});
+  msg.textContent=found?"ปรับทรงลำตัวแล้ว":"ไม่พบคิวบ์ลำตัวมาตรฐาน (8×12×4) ในโมเดลนี้ จึงยังไม่ได้ปรับทรง";
+  return out}
 function bbBakeRaw(id,sl){
   const AB=bbAnimBones();
   sl=shown(sl);
@@ -923,7 +955,7 @@ function bbBakeRaw(id,sl){
   const world=(p,list)=>list.reduce((v,[o,R])=>rotP(v,o,R),p);
   const cubesIn=[],facesIn=[],stats={cube:0,mesh:0,faces:0,unknown:{},noTex:0,scale:1};
   const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],grow=p=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],p[i]);mx[i]=Math.max(mx[i],p[i])}};
-  for(const e of bb.elements||[]){
+  for(const e of shapeEls(bb.elements||[])){
     if(e.export===false)continue;
     const w=where[e.uuid]||{bone:null,chain:[]},own=rotOf(e.rotation),list=(own?[[e.origin||[0,0,0],own]]:[]).concat(w.chain);
     let bone=w.bone||def;if(sl==="head"&&bone==="waist")bone="head";
@@ -2120,8 +2152,8 @@ $("x_use").onclick=()=>{if(!M)return;try{const f=new File([JSON.stringify(M)],"m
 
 window.__bbx=()=>({M,MI});
 /* ---------- สลับแท็บ ---------- */
-window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["tabs","t2","t3","t4"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
-  $("t2").hidden=n!==2;$("t3").hidden=n!==3;$("t4").hidden=n!==4;[...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===n));if(n===2)render()};
+window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["tabs","t2","t3","t4","t5"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
+  $("t2").hidden=n!==2;$("t3").hidden=n!==3;$("t4").hidden=n!==4;$("t5").hidden=n!==5;[...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===n));if(n===2)render()};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(+b.dataset.t)};
 $("x_slim").onchange=$("x_lay").onchange=()=>{if(skinIm&&kindNow()==="skin"){if(M)snap();useSkin().catch(e=>say("ผิดพลาด: "+e.message))}};
 })();
@@ -2978,6 +3010,77 @@ el("mg_addon").onclick=async()=>{const msg=el("mg_amsg"),btn=el("mg_addon");btn.
  rp.file("texts/en_US.lang","item."+full+"="+title+"\n");
  await saveFile(ns+"_addon.zip",await z.generateAsync({type:"blob",compression:"DEFLATE"}),ns+".mcaddon");
  msg.textContent="สร้างแล้ว ในเกมใช้คำสั่ง /give @s "+full;
+}catch(e){msg.textContent="ผิดพลาด: "+e.message}finally{btn.disabled=false}};
+})();</script>
+<script>(()=>{
+const el=i=>document.getElementById(i);let rows=[];
+el("ms_files").onchange=()=>{const list=el("ms_list");list.textContent="";
+ rows=[...el("ms_files").files].map(f=>{const p=document.createElement("p"),n=document.createElement("input"),isBB=/\.bbmodel$/i.test(f.name);p.textContent=f.name;n.value=f.name.replace(/\.[^.]+$/,"");let s=null;
+  if(isBB){s=document.createElement("select");for(const[v,t]of[["head","ส่วนหัว"],["chest","เกราะ"],["legs","ขา"],["feet","รองเท้า"]])s.add(new Option(t,v));p.append(n,s)}else p.append(" (ใช้ชื่อและช่องสวมเดิมในแพ็ก)");
+  list.append(p);return{f,n,s,isBB}})};
+const J=o=>JSON.stringify(o,null,2);
+const parse=t=>JSON.parse(t.replace(/^\uFEFF/,"").replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g,(m,q)=>q||""));
+async function readPack(data,P){const z=await JSZip.loadAsync(data);
+ for(const e of Object.values(z.files)){if(e.dir)continue;const path=e.name;
+  if(/\.(mcpack|zip)$/i.test(path)){await readPack(await e.async("uint8array"),P);continue}
+  const t=path.match(/(?:^|\/)(textures\/.+)\.(png|tga)$/i);if(t){P.tex[t[1]]={data:await e.async("uint8array"),ext:t[2].toLowerCase()};continue}
+  if(/\.js$/i.test(path))P.script=true;
+  if(!/\.json$/i.test(path))continue;let j;try{j=parse(await e.async("string"))}catch{continue}
+  if(j["minecraft:item"])P.items[j["minecraft:item"].description.identifier]=j;
+  if(j["minecraft:attachable"])P.att.push(j);
+  for(const g of j["minecraft:geometry"]||[])P.geo[g.description.identifier]={g,v:j.format_version};
+  Object.assign(P.anim,j.animations||{});
+  if(j.texture_data)Object.assign(P.icons,j.texture_data)}
+ return P}
+el("ms_cover").onchange=()=>{const f=el("ms_cover").files[0],v=el("ms_cover_v");if(v.src)URL.revokeObjectURL(v.src);v.hidden=!f;if(f)v.src=URL.createObjectURL(f);else v.removeAttribute("src")};
+el("ms_go").onclick=async()=>{const msg=el("ms_msg"),btn=el("ms_go");btn.disabled=true;msg.textContent="กำลังสร้าง...";try{
+ if(!rows.length)throw new Error("เลือกไฟล์ก่อน");if(!window.JSZip)throw new Error("ยังโหลด JSZip ไม่ได้");
+ const title=el("ms_name").value.trim()||"My Skin Pack",ns="uvs_"+Math.random().toString(36).slice(2,7);
+ const z=new JSZip(),bp=z.folder("BP"),rp=z.folder("RP"),icons={},lang=[],done=[],skipped=[];let count=0,packIcon=null;
+ const add=(key,att,item,name)=>{const full=ns+":"+key;att.description.identifier=full;item["minecraft:item"].description.identifier=full;
+  const c=item["minecraft:item"].components;c["minecraft:icon"]={texture:key};c["minecraft:display_name"]={value:name};
+  rp.file("attachables/"+key+".json",J({format_version:"1.10.0","minecraft:attachable":att}));bp.file("items/"+key+".json",J(item));
+  lang.push("item."+full+"="+name);done.push(name+": /give @s "+full)};
+ for(const r of rows){try{
+  if(r.isBB){const m=JSON.parse(await r.f.text());if(!Array.isArray(m.elements))throw new Error("ไม่ใช่ .bbmodel");
+   const key="s"+(++count),S=r.s.value,name=r.n.value.trim()||key,id=ns+"_"+key;
+   const imgs=await Promise.all((m.textures||[]).map(t=>t.source?load(t.source):null));
+   const keep=[bb,bbImgs,disp,bakeStats];let tx,geo,anims;
+   try{bb=m;bbImgs=imgs;disp="auto";const b=bbBakeRaw("geometry."+id,S);tx=b.canvas;geo=b.geo;anims=bbAnims(id,geo["minecraft:geometry"][0].bones)}finally{[bb,bbImgs,disp,bakeStats]=keep}
+   const icon=document.createElement("canvas");icon.width=icon.height=128;const old=tex;let q;try{tex=tx;q=geoQuads(geo)}finally{tex=old}
+   icon.getContext("2d").putImageData(raster(q,()=>tdata(tx),0,0,128),0,0);
+   const ib=await png(icon);packIcon=packIcon||ib;
+   rp.file("textures/attachable/"+key+".png",await png(tx));rp.file("textures/items/"+key+".png",ib);rp.file("models/entity/"+key+".geo.json",J(geo));
+   icons[key]={textures:"textures/items/"+key};
+   const names=Object.keys(anims),run=names.map((k,i)=>"bb"+i);if(names.length)rp.file("animations/"+key+".json",J({format_version:"1.8.0",animations:anims}));
+   const hide={head:"helmet",chest:"chest",legs:"leg",feet:"boot"}[S];
+   add(key,{description:{materials:{default:"armor",enchanted:"armor_enchanted"},textures:{default:"textures/attachable/"+key,enchanted:"textures/misc/enchanted_item_glint"},geometry:{default:"geometry."+id},
+     scripts:{parent_setup:"variable."+hide+"_layer_visible = 0.0;",...(run.length?{animate:run}:{})},render_controllers:["controller.render.armor"],...(run.length?{animations:Object.fromEntries(names.map((k,i)=>[run[i],k]))}:{})}},
+    {format_version:"1.20.50","minecraft:item":{description:{menu_category:{category:"equipment",group:"itemGroup.name."+SL[S].g}},components:{"minecraft:max_stack_size":1,"minecraft:wearable":{slot:SL[S].s}}}},name)}
+  else{const P=await readPack(await r.f.arrayBuffer(),{tex:{},items:{},att:[],geo:{},anim:{},icons:{}});
+   let n=0;for(const file of P.att){const att=structuredClone(file["minecraft:attachable"]),d=att.description,src=P.items[d.identifier];
+    const rc=d.render_controllers||[],an=Object.entries(d.animations||{});
+    if(!src||rc.some(x=>typeof x!=="string"||!/^controller\.render\.(armor|item_default)$/.test(x))||an.some(a=>!P.anim[a[1]])||Object.values(d.geometry||{}).some(g=>!P.geo[g])){skipped.push(r.f.name+": "+d.identifier+" (โครงสร้างไม่รองรับ)");continue}
+    const key="s"+(++count),item=structuredClone(src),old=item["minecraft:item"].components;n++;
+    for(const[k,path]of Object.entries(d.textures||{})){const t=P.tex[path];if(!t)continue;const np="textures/attachable/"+key+"_"+k;rp.file(np+"."+t.ext,t.data);d.textures[k]=np}
+    for(const[k,g]of Object.entries(d.geometry||{})){const o=structuredClone(P.geo[g]),nid="geometry."+ns+"_"+key+"_"+k;o.g.description.identifier=nid;rp.file("models/entity/"+key+"_"+k+".geo.json",J({format_version:o.v,"minecraft:geometry":[o.g]}));d.geometry[k]=nid}
+    const anims={};for(const[k,a]of an){const nid="animation."+ns+"."+key+"."+k;anims[nid]=P.anim[a];d.animations[k]=nid}
+    if(an.length)rp.file("animations/"+key+".json",J({format_version:"1.8.0",animations:anims}));
+    let ic=old["minecraft:icon"];ic=typeof ic==="string"?ic:ic&&(ic.texture||ic.textures&&ic.textures.default);
+    let p=P.icons[ic]&&P.icons[ic].textures;p=Array.isArray(p)?p[0]:p;const t=P.tex[p];
+    if(t){const np="textures/items/"+key;rp.file(np+"."+t.ext,t.data);icons[key]={textures:np};if(t.ext==="png")packIcon=packIcon||t.data}
+    const oname=old["minecraft:display_name"];add(key,att,item,(oname&&oname.value)||r.n.value+" "+n)}
+   if(!n)skipped.push(r.f.name+": ไม่พบสกินที่สวมใส่ได้");
+   if(P.script)skipped.push(r.f.name+": สคริปต์/เอฟเฟกต์ในแพ็กเดิมไม่ถูกรวม")}
+ }catch(e){skipped.push(r.f.name+": "+e.message)}}
+ if(!done.length)throw new Error("ไม่มีสกินที่รวมได้\n"+skipped.join("\n"));
+ const cover=await window.coverArt("ms_cover",256);if(cover)packIcon=await png(cover);
+ const bpU=uuid(),rpU=uuid(),mf=(n,type,u,dep)=>({format_version:2,header:{name:n,description:title,uuid:u,version:[1,0,0],min_engine_version:[1,21,0]},modules:[{type,uuid:uuid(),version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})});
+ bp.file("manifest.json",J(mf(title+" BP","data",bpU,rpU)));rp.file("manifest.json",J(mf(title+" RP","resources",rpU)));
+ if(packIcon){bp.file("pack_icon.png",packIcon);rp.file("pack_icon.png",packIcon)}
+ rp.file("textures/item_texture.json",J({resource_pack_name:ns,texture_name:"atlas.items",texture_data:icons}));rp.file("texts/en_US.lang",lang.join("\n")+"\n");
+ await saveFile(ns+"_addon.zip",await z.generateAsync({type:"blob",compression:"DEFLATE"}),(title.replace(/[^\p{L}\p{M}\p{N}_-]/gu,"_")||ns)+".mcaddon");
+ msg.textContent="รวมได้ "+done.length+" สกิน\n"+done.join("\n")+(skipped.length?"\n\nหมายเหตุ:\n"+skipped.join("\n"):"");
 }catch(e){msg.textContent="ผิดพลาด: "+e.message}finally{btn.disabled=false}};
 })();</script>
 </body>
