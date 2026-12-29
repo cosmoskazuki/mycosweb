@@ -2645,15 +2645,47 @@ function merge(list){
   out.outliner.push({name:name.replace(/\.(bbmodel|json)$/i,""),uuid:uid(),origin:[0,0,0],isOpen:false,children:top});
   if(m.animations&&m.animations.length)warn.push(name+": ไม่ได้รวม Animation");
  });
+ /* ไฟล์ที่มีลายจริง (สีเยอะ) เป็นสกินหลัก ไฟล์เทมเพลต/ขาวเป็นแค่รูปทรง แล้วย้ายลายสกินไปใส่ */
+ const src=list.flatMap(([,m],i)=>m.elements.map(()=>i)),E=out.elements,score=list.map(x=>x[2]||0),cube=e=>(e.type||"cube")==="cube";
+ const box=e=>{const n=e.inflate||0,P=e.vertices?Object.values(e.vertices).map(v=>v.map((x,k)=>x+((e.origin||[])[k]||0))):[e.from.map(v=>v-n),e.to.map(v=>v+n)];
+  return[0,1,2].flatMap(k=>[Math.min(...P.map(p=>p[k])),Math.max(...P.map(p=>p[k]))])};
+ const B=E.map(box),same=(i,j)=>B[i].every((v,k)=>Math.abs(v-B[j][k])<=.6);
+ let main=score.indexOf(Math.max(...score));const skinned=score[main]>32;
+ if(!skinned)main=src[E.findIndex((e,i)=>e.type==="mesh"&&E.some((c,j)=>cube(c)&&src[j]!==src[i]&&same(i,j)))]??-1;
+ if(main>=0){
+  const shape=i=>src[i]!==main&&score[src[i]]<=32,drop=new Set();let tex=null;
+  const first=e=>Object.values(e.faces||{}).find(f=>typeof f.texture==="number")?.texture;
+  E.forEach((c,i)=>{if(!cube(c))return;
+   /* ลำตัวซ้ำจากไฟล์รูปทรงให้ทิ้ง ลำตัวเหลี่ยมที่มีเอว Mesh มาแทนก็ทิ้ง */
+   const dup=shape(i)&&E.some((e,j)=>src[j]===main&&same(i,j));
+   const replaced=E.some((e,j)=>e.type==="mesh"&&src[j]!==src[i]&&same(i,j));
+   if(dup||replaced){drop.add(c.uuid);if(src[i]===main)tex??=first(c)}});
+  tex??=E.filter((e,i)=>src[i]===main).map(first).find(t=>t!==undefined);
+  const T=out.textures[tex];
+  if(T&&(drop.size||skinned)){
+   E.forEach((e,i)=>{if(!shape(i))return;for(const f of Object.values(e.faces||{})){if(typeof f.texture!=="number")continue;
+    const o=out.textures[f.texture],kx=T.uv_width/o.uv_width,ky=T.uv_height/o.uv_height,sc=(v,k)=>v*(k%2?ky:kx);
+    f.uv=Array.isArray(f.uv)?f.uv.map(sc):Object.fromEntries(Object.entries(f.uv).map(([id,p])=>[id,p.map(sc)]));f.texture=tex}});
+   out.elements=E.filter(e=>!drop.has(e.uuid));
+   const prune=a=>a.filter(n=>!drop.has(n)).map(n=>typeof n==="string"?n:{...n,children:prune(n.children)});out.outliner=prune(out.outliner);
+   const faces=out.elements.flatMap(e=>Object.values(e.faces||{})),used=[...new Set(faces.map(f=>f.texture).filter(t=>typeof t==="number"))];
+   faces.forEach(f=>{if(typeof f.texture==="number")f.texture=used.indexOf(f.texture)});
+   out.textures=used.map((t,i)=>({...out.textures[t],id:String(i)}));out.resolution={width:T.uv_width,height:T.uv_height};
+   if(drop.size)warn.push("ตัดลำตัวที่ซ้อนกัน "+drop.size+" ชิ้น")}
+ }
  return{out,warn};
 }
 window.mergeBB=merge;
+/* นับจำนวนสีใน Texture ของแต่ละไฟล์ ใช้แยกสกินจริงออกจากเทมเพลต */
+async function scored(list){for(const x of list){const C=new Set();for(const t of x[1].textures||[]){const u=String(t.source||"");if(!u.startsWith("data:"))continue;
+ const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("อ่าน Texture ไม่ได้"));i.src=u}),c=document.createElement("canvas");c.width=im.width;c.height=im.height;
+ const g=c.getContext("2d");g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length&&C.size<64;i+=4)if(d[i+3])C.add(d[i]<<16|d[i+1]<<8|d[i+2])}x[2]=C.size}return list}
 const $=i=>document.getElementById(i);
 let pv=null,seq=0,drag=null,yaw=30,pitch=-15;
 function draw(){const c=$("mg_cv"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);if(pv)g.putImageData(raster(pv.q,i=>pv.im[i]?tdata(pv.im[i]):null,yaw,pitch,c.width),0,0)}
 $("mg_files").addEventListener("change",async()=>{const n=++seq,files=[...$("mg_files").files];pv=null;$("mg_pvw").hidden=true;$("mg_msg").textContent="";if(files.length<2){if(files.length)$("mg_msg").textContent="เลือกอย่างน้อย 2 ไฟล์";return}
  try{const list=[];for(const f of files){let j;try{j=JSON.parse(await f.text())}catch{throw new Error(f.name+" อ่านไม่ได้")}list.push([f.name,j])}
-  const{out}=merge(list),im=await Promise.all(out.textures.map(t=>load(t.source)));if(n!==seq)return;
+  const{out}=merge(await scored(list)),im=await Promise.all(out.textures.map(t=>load(t.source)));if(n!==seq)return;
   const keep=[bb,bbImgs];let q;try{bb=out;bbImgs=im;q=refQuads()}finally{[bb,bbImgs]=keep}
   pv={q,im};$("mg_pvw").hidden=false;draw()}catch(e){if(n===seq)$("mg_msg").textContent=e.message}});
 $("mg_cv").onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];e.target.setPointerCapture(e.pointerId)};
@@ -2662,7 +2694,7 @@ $("mg_cv").onpointerup=$("mg_cv").onpointercancel=()=>drag=null;
 $("mg_go").onclick=async()=>{try{
  const files=[...$("mg_files").files];if(files.length<2)throw new Error("เลือกอย่างน้อย 2 ไฟล์");
  const list=[];for(const f of files){let j;try{j=JSON.parse(await f.text())}catch{throw new Error(f.name+" อ่านไม่ได้")}list.push([f.name,j])}
- const{out,warn}=merge(list),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="merged.bbmodel";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ const{out,warn}=merge(await scored(list)),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="merged.bbmodel";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  $("mg_msg").textContent=`รวม ${files.length} ไฟล์: ${out.elements.length} ชิ้น ${out.textures.length} Texture ${warn.join(" · ")}`;
 }catch(e){$("mg_msg").textContent=e.message}};
 })();
@@ -2888,7 +2920,7 @@ async function build(m){
  z.file("RP/textures/item_texture.json",J({resource_pack_name:ns,texture_name:"atlas.items",texture_data:{[ns+"_icon"]:{textures:"textures/items/"+ns}}}));
  z.file("RP/textures/items/"+ns+".png",await png(icon));z.file("RP/textures/entity/"+ns+".png",await png(A.c));
  z.file("RP/models/entity/"+ns+".geo.json",J(geo));
- const an=(p,r,s)=>({loop:true,bones:{grip:{position:nums(p,3),rotation:nums(r,3),scale:nums(s,1)}}});
+ const an=(p,r,s)=>({loop:true,bones:{grip:{position:nums(p,3).map((v,i)=>i===1?v+24:v),rotation:nums(r,3),scale:nums(s,1)}}});
  z.file("RP/animations/"+ns+".json",J({format_version:"1.8.0",animations:{["animation."+ns+".third"]:an("wp_p3","wp_r3","wp_s3"),["animation."+ns+".first"]:an("wp_p1","wp_r1","wp_s1")}}));
  z.file("RP/attachables/"+ns+".json",J({format_version:"1.10.0","minecraft:attachable":{description:{identifier:full,materials:{default:"entity_alphatest"},textures:{default:"textures/entity/"+ns},geometry:{default:"geometry."+id},
   animations:{third:"animation."+ns+".third",first:"animation."+ns+".first"},scripts:{animate:[{first:"context.is_first_person"},{third:"!context.is_first_person"}]},render_controllers:["controller.render.item_default"]}}}));
