@@ -31,22 +31,31 @@ export default {
       await env.LIMIT.put(userKey, String(used + 1), { expirationTtl: 172800 });
       await env.LIMIT.put(allKey, String(all + 1), { expirationTtl: 172800 });
 
+      const refund = () => Promise.all([
+        env.LIMIT.put(userKey, String(used), { expirationTtl: 172800 }),
+        env.LIMIT.put(allKey, String(all), { expirationTtl: 172800 }),
+      ]);
+
       const headers = { "x-goog-api-key": env.GEMINI_KEY, "Content-Type": "application/json" };
       const list = await (await fetch(API + "models?pageSize=200", { headers })).json();
       const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
-      const model = (list.models || []).map(m => m.name)
-        .filter(n => /gemini-[\d.]+-flash$/.test(n)).sort((a, b) => ver(b) - ver(a))[0];
-      if (!model) return reply({ error: "key ใช้ไม่ได้ หรือไม่พบรุ่น Flash" }, 502);
+      const names = (list.models || []).map(m => m.name);
+      const pick = re => names.filter(n => re.test(n)).sort((x, y) => ver(y) - ver(x));
+      // รุ่น Flash ก่อน ถ้าคนใช้เยอะค่อยไป Flash-Lite
+      const models = [...pick(/gemini-[\d.]+-flash$/).slice(0, 2), ...pick(/gemini-[\d.]+-flash-lite$/).slice(0, 2)];
+      if (!models.length) { await refund(); return reply({ error: "key ใช้ไม่ได้ หรือไม่พบรุ่น Flash" }, 502); }
 
       const prompt = 'สร้างโมเดลสไตล์ Minecraft จากกล่องสี่เหลี่ยม ไม่เกิน 40 ชิ้น แกน y ชี้ขึ้น ฐานอยู่ y=0 กึ่งกลาง x=0 z=0 ขนาดรวมไม่เกิน 32 หน่วย ตอบเป็น JSON array เท่านั้น: [{"name":"..","from":[x,y,z],"to":[x,y,z],"color":"#rrggbb"}]\nคำอธิบาย: ' + (String(text).slice(0, 500) || "ทำตามรูป");
       const parts = [{ text: prompt }];
       if (image) parts.push({ inline_data: { mime_type: "image/png", data: image } });
-      const res = await fetch(API + model + ":generateContent", {
-        method: "POST", headers,
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }),
-      });
-      const j = await res.json();
-      if (!res.ok) return reply({ error: j.error?.message || "AI ไม่ตอบ" }, 502);
+      const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } });
+      let j, ok = false;
+      for (const model of models) {
+        const res = await fetch(API + model + ":generateContent", { method: "POST", headers, body });
+        j = await res.json();
+        if ((ok = res.ok) || ![404, 429, 500, 503].includes(res.status)) break;
+      }
+      if (!ok) { await refund(); return reply({ error: "AI ไม่ว่าง ลองใหม่อีกที (ไม่หักสิทธิ์): " + (j.error?.message || "") }, 502); }
       const blocks = JSON.parse(j.candidates[0].content.parts.map(p => p.text || "").join(""));
       return reply({ blocks, left: PER_USER - used - 1 });
     } catch (e) {
@@ -54,4 +63,3 @@ export default {
     }
   },
 };
-
