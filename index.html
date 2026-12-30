@@ -2657,7 +2657,7 @@ $("x_use").onclick=()=>{if(!M)return;try{const f=new File([JSON.stringify(M)],"m
 
 window.__bbx=()=>({M,MI});
 /* ---------- สลับแท็บ ---------- */
-window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["tabs","t2","t3","t4","t5","t6","t7"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
+window.showTab=n=>{const main=document.querySelector("main");[...main.children].forEach((c,i)=>{if(i===0||["menubtn","tabs","t2","t3","t4","t5","t6","t7"].includes(c.id))return;c.classList.toggle("tabhide",n!==1)});
   $("t2").hidden=n!==2;$("t3").hidden=n!==3;$("t4").hidden=n!==4;$("t5").hidden=n!==5;$("t6").hidden=n!==6;$("t7").hidden=n!==7;[...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===n));if(n===2)render()};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(+b.dataset.t)};
 $("x_slim").onchange=$("x_lay").onchange=()=>{if(skinIm&&kindNow()==="skin"){if(M)snap();useSkin().catch(e=>say("ผิดพลาด: "+e.message))}};
