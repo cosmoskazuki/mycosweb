@@ -7,12 +7,49 @@ export default {
   async fetch(req, env) {
     const cors = {
       "Access-Control-Allow-Origin": env.ORIGIN,
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Admin, X-Name, X-User",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     };
     const reply = (data, status = 200) => Response.json(data, { status, headers: cors });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-    if (req.method !== "POST" || req.headers.get("Origin") !== env.ORIGIN) return reply({ error: "ไม่อนุญาต" }, 403);
+    const url = new URL(req.url), ip = req.headers.get("CF-Connecting-IP");
+    if (req.headers.get("Origin") !== env.ORIGIN) return reply({ error: "ไม่อนุญาต" }, 403);
+    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+
+    // เก็บไฟล์ addon ที่ผู้ใช้ดาวน์โหลด (เก็บ 30 วัน)
+    if (url.pathname === "/log" && req.method === "POST") {
+      const k = `up:${today}:${ip}`, n = Number(await env.LIMIT.get(k)) || 0;
+      if (n >= 20 || Number(req.headers.get("Content-Length")) > 8e6) return reply({ error: "เกินกำหนด" }, 429);
+      const file = await req.arrayBuffer();
+      if (!file.byteLength || file.byteLength > 8e6) return reply({ error: "ไฟล์ใหญ่เกินไป" }, 413);
+      await env.LIMIT.put(k, String(n + 1), { expirationTtl: 172800 });
+      await env.LIMIT.put(`log:${1e13 - Date.now()}:${crypto.randomUUID().slice(0, 8)}`, file, {
+        expirationTtl: 30 * 86400,
+        metadata: { name: (req.headers.get("X-Name") || "").slice(0, 200), user: (req.headers.get("X-User") || "").slice(0, 12), time: Date.now(), size: file.byteLength },
+      });
+      return reply({ ok: true });
+    }
+
+    // โซนแอดมิน: รหัสอยู่ใน Secret ADMIN_PASS
+    if (url.pathname.startsWith("/admin/")) {
+      const k = `bad:${today}:${ip}`, bad = Number(await env.LIMIT.get(k)) || 0;
+      if (bad >= 10) return reply({ error: "ใส่รหัสผิดหลายครั้ง ลองใหม่พรุ่งนี้" }, 429);
+      let pass = "";
+      try { pass = decodeURIComponent(req.headers.get("X-Admin") || ""); } catch {}
+      if (!env.ADMIN_PASS || pass !== env.ADMIN_PASS) {
+        await env.LIMIT.put(k, String(bad + 1), { expirationTtl: 172800 });
+        return reply({ error: "รหัสไม่ถูกต้อง" }, 401);
+      }
+      if (url.pathname === "/admin/list") {
+        const r = await env.LIMIT.list({ prefix: "log:", limit: 200 });
+        return reply({ items: r.keys.map(x => ({ id: x.name, ...x.metadata })) });
+      }
+      const id = url.searchParams.get("id") || "";
+      const file = id.startsWith("log:") && await env.LIMIT.get(id, "arrayBuffer");
+      return file ? new Response(file, { headers: cors }) : reply({ error: "ไม่พบไฟล์" }, 404);
+    }
+
+    if (req.method !== "POST") return reply({ error: "ไม่อนุญาต" }, 403);
 
     try {
       const raw = await req.text();

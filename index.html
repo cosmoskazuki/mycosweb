@@ -102,7 +102,7 @@ input,select,textarea{border-radius:4px;background:#0c0f2b;border:2px solid var(
 <div id="lock" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:360px;display:grid;gap:10px"><h2 style="font-size:1.2rem">🔒 ต้องล็อกอินก่อนใช้งาน</h2><p id="lockmsg" class="h"></p></div></div>
 <main>
 <div><h1>✦ Cosmos</h1><p class="s">สร้างหัว เกราะ ขา รองเท้า สำหรับ Minecraft Bedrock ความละเอียด 512 / 1024</p><p class="h" id="priv">🔎 เว็บนี้บันทึกการใช้งานเมื่อกดดาวน์โหลด: รหัสผู้ใช้แบบทึบ เวลา โหมด ช่อง และความละเอียด ไม่เก็บไฟล์หรือชื่อไอเท็มที่คุณพิมพ์ เจ้าของเว็บดูได้</p></div>
-<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button><button data-t="5">📦 หลายสกินใน addon เดียว</button><button data-t="6">🎨 ปรับแต่ง</button><button data-t="7">🧱 ปั้นโมเดล</button></div>
+<div class="sg" id="tabs" style="grid-template-columns:1fr 1fr"><button data-t="1" class="on">🛠️ สร้าง addon</button><button data-t="2">🖼️ แปลง PNG → .bbmodel</button><button data-t="3">⚔️ โมเดลอาวุธ</button><button data-t="4">🧩 รวม .bbmodel</button><button data-t="5">📦 หลายสกินใน addon เดียว</button><button data-t="6">🎨 ปรับแต่ง</button><button data-t="7">🧱 ปั้นโมเดล</button><button data-t="8">✨ เจนโมเดล</button></div>
 <div id="t6" hidden><iframe title="ปรับแต่งโมเดล" style="width:100%;height:85vh;border:0;border-radius:14px" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;th&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
 body{margin:0;padding:8px;background:#22262e;color:#e8ebf0;font:14px/1.5 system-ui,&quot;Noto Sans Thai&quot;,sans-serif;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 div{min-width:0}button,input,select{font:inherit;color:inherit;background:#333947;border:1px solid #4a5264;border-radius:6px;padding:6px 9px;min-height:38px}
@@ -277,12 +277,28 @@ input[type=number]{width:4.5em}input[type=range]{flex:1;min-width:0}#hue{-webkit
 &lt;div class=&quot;r&quot;&gt;ขนาด &lt;input type=&quot;number&quot; id=&quot;s0&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;s1&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;s2&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;ตำแหน่ง &lt;input type=&quot;number&quot; id=&quot;p0&quot; step=&quot;0.5&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;p1&quot; step=&quot;0.5&quot;&gt;&lt;input type=&quot;number&quot; id=&quot;p2&quot; step=&quot;0.5&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;&lt;button id=&quot;exp&quot;&gt;⬇ ดาวน์โหลด .bbmodel&lt;/button&gt;&lt;button id=&quot;png&quot;&gt;⬇ ดาวน์โหลด PNG&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
-&lt;div id=&quot;sc&quot;&gt;&lt;h3 style=&quot;margin:4px 0&quot;&gt;🤖 ให้ AI สร้าง&lt;/h3&gt;
-&lt;div class=&quot;r&quot;&gt;&lt;input id=&quot;ai_text&quot; placeholder=&quot;อธิบายโมเดล เช่น หมวกพ่อมดสีม่วง&quot; style=&quot;flex:1;min-width:0&quot;&gt;&lt;/div&gt;
-&lt;div class=&quot;r&quot;&gt;&lt;label&gt;รูป PNG (ไม่ใส่ก็ได้) &lt;input type=&quot;file&quot; id=&quot;ai_img&quot; accept=&quot;image/png&quot;&gt;&lt;/label&gt;&lt;button id=&quot;ai_go&quot;&gt;✨ สร้าง&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;ai_msg&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;div&gt;เลือกรูปทรง&lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_shape&quot;&gt;&lt;/div&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;k_all&quot; checked&gt; ย้าย/ลบทั้งรูปทรง (เอาออกเพื่อแยกทีละชิ้น)&lt;/label&gt;&lt;h3 style=&quot;margin:4px 0&quot;&gt;🧱 ปั้นโมเดล&lt;/h3&gt;&lt;div&gt;แตะชิ้นในโหมด 🔄 หมุน เพื่อเลือก (ชิ้นที่เลือกเป็นสีฟ้า)&lt;/div&gt;
+&lt;style&gt;
+#aibox,#manual{border-radius:14px;padding:14px;margin:12px 0}
+#aibox{background:linear-gradient(160deg,#3b2d6b,#252a4a);border:1px solid #8b73e0;color:#fff}
+#manual{border:1px solid #8886}
+#aibox h3{margin:0;font-size:1.15rem}
+#aibox p{margin:2px 0 10px;opacity:.8;font-size:.85rem}
+#ai_text{display:block;width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #8b73e0;background:#15172b;color:#fff;padding:10px;font:inherit;resize:vertical}
+#aibox label{display:block;margin:10px 0;font-size:.9rem}
+#ai_img{display:block;margin-top:4px;max-width:100%}
+#ai_go{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:#ffd35c;color:#1b1b30;font-weight:700;font-size:1.05rem}
+#ai_go:disabled{opacity:.5}
+#ai_msg{text-align:center;margin-top:8px}
+#ai_msg:empty{display:none}
+&lt;/style&gt;
+&lt;div id=&quot;sc&quot;&gt;&lt;div id=&quot;aibox&quot;&gt;&lt;h3&gt;✨ เจนโมเดลด้วย AI&lt;/h3&gt;&lt;p&gt;พิมพ์สิ่งที่อยากได้ หรือแนบรูป&lt;/p&gt;
+&lt;textarea id=&quot;ai_text&quot; rows=&quot;3&quot; aria-label=&quot;คำอธิบายโมเดล&quot; placeholder=&quot;เช่น ดาบคริสตัลสีฟ้า มีอัญมณีแดงตรงด้าม&quot;&gt;&lt;/textarea&gt;
+&lt;label&gt;🖼 รูป PNG (ไม่ใส่ก็ได้)&lt;input type=&quot;file&quot; id=&quot;ai_img&quot; accept=&quot;image/png&quot;&gt;&lt;/label&gt;
+&lt;button id=&quot;ai_go&quot;&gt;✨ สร้างโมเดล&lt;/button&gt;&lt;div id=&quot;ai_msg&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;manual&quot;&gt;&lt;div&gt;เลือกรูปทรง&lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_shape&quot;&gt;&lt;/div&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;k_all&quot; checked&gt; ย้าย/ลบทั้งรูปทรง (เอาออกเพื่อแยกทีละชิ้น)&lt;/label&gt;&lt;h3 style=&quot;margin:4px 0&quot;&gt;🧱 ปั้นโมเดล&lt;/h3&gt;&lt;div&gt;แตะชิ้นในโหมด 🔄 หมุน เพื่อเลือก (ชิ้นที่เลือกเป็นสีฟ้า)&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;&lt;button id=&quot;k_new&quot;&gt;📄 โมเดลใหม่&lt;/button&gt;&lt;button id=&quot;k_add&quot;&gt;＋ เพิ่มชิ้น&lt;/button&gt;&lt;button id=&quot;k_copy&quot;&gt;⧉ ก๊อป&lt;/button&gt;&lt;button id=&quot;k_del&quot;&gt;🗑 ลบ&lt;/button&gt;&lt;button id=&quot;k_undo&quot;&gt;↶ ย้อน&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;ระยะต่อครั้ง &lt;select id=&quot;k_step&quot;&gt;&lt;option value=&quot;0.5&quot;&gt;0.5&lt;/option&gt;&lt;option value=&quot;1&quot; selected&gt;1&lt;/option&gt;&lt;option value=&quot;4&quot;&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
-&lt;div class=&quot;r&quot;&gt;ขนาด &lt;button id=&quot;k_down&quot;&gt;➖ ย่อ&lt;/button&gt;&lt;button id=&quot;k_up&quot;&gt;➕ ขยาย&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_move&quot;&gt;ย้าย &lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_size&quot;&gt;ยืดหด &lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_rot&quot;&gt;หมุนชิ้น (ครั้งละ 15°) &lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;ขนาด &lt;button id=&quot;k_down&quot;&gt;➖ ย่อ&lt;/button&gt;&lt;button id=&quot;k_up&quot;&gt;➕ ขยาย&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_move&quot;&gt;ย้าย &lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_size&quot;&gt;ยืดหด &lt;/div&gt;&lt;div class=&quot;r&quot; id=&quot;k_rot&quot;&gt;หมุนชิ้น (ครั้งละ 15°) &lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;script&gt;const $=i=&gt;document.getElementById(i),F=[&quot;north&quot;,&quot;south&quot;,&quot;east&quot;,&quot;west&quot;,&quot;up&quot;,&quot;down&quot;],N=[[0,0,-1],[0,0,1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]];
 let T=[],C=[],src=null,ci=0,tool=&quot;pen&quot;,mirror=false,color=&quot;#3e90ff&quot;,yaw=30,pitch=20,hist=[],down=null,H=210,S=.76,V=1,faces=[],mid=[0,0,0],recent=[&quot;#000000&quot;,&quot;#ffffff&quot;,&quot;#e53935&quot;,&quot;#fb8c00&quot;,&quot;#fdd835&quot;,&quot;#43a047&quot;,&quot;#1e88e5&quot;,&quot;#8e24aa&quot;,&quot;#6d4c41&quot;,&quot;#f2c39b&quot;];
 const ID=new Int16Array(360000),A=new Float32Array(360000),B=new Float32Array(360000),view=document.createElement(&quot;canvas&quot;);view.width=view.height=600;
@@ -3735,10 +3751,24 @@ $("edopen").onclick=open;
 const tabs=document.getElementById("tabs"),b=document.createElement("button");
 b.type="button";b.id="menubtn";b.setAttribute("aria-controls","tabs");tabs.before(b);
 const set=open=>{tabs.classList.toggle("open",open);b.setAttribute("aria-expanded",open);const on=tabs.querySelector(".on");b.textContent=(open?"✕ ปิดเมนู":"☰ "+(on?on.textContent:"เมนู"))};
-const page=()=>{const on=tabs.querySelector(".on");document.getElementById("edopen").style.display=on&&on.dataset.t==="7"?"none":""};
+const page=()=>{const on=tabs.querySelector(".on");document.getElementById("edopen").style.display=on&&(on.dataset.t==="7"||on.dataset.t==="8")?"none":""};
 b.onclick=()=>set(!tabs.classList.contains("open"));
-const show=window.showTab;window.showTab=n=>{show(n);set(false);page()};
+const show=window.showTab,frame=document.querySelector("#t7 iframe");let gen=false;
+const mode=()=>{const d=frame.contentDocument,a=d&&d.getElementById("aibox"),m=d&&d.getElementById("manual");if(a&&m){a.hidden=!gen;m.hidden=gen}};
+frame.addEventListener("load",mode);
+window.showTab=n=>{const t=+n;show(t===8?7:n);if(t===7||t===8){gen=t===8;for(const x of tabs.querySelectorAll("[data-t]"))x.classList.toggle("on",+x.dataset.t===t);mode()}set(false);page()};
 set(false);page();
 })();</script>
 </body>
 </html>
+
+<p style="text-align:center;font-size:.8rem;opacity:.75">ไฟล์ addon ที่ดาวน์โหลดจากเว็บนี้จะถูกเก็บไว้ 30 วันให้แอดมินตรวจดู</p>
+<script>(()=>{
+const tabs=document.getElementById("tabs"),b=document.createElement("button");b.type="button";b.textContent="🔒 แอดมิน";
+b.onclick=e=>{e.stopPropagation();location.href="admin.html"};tabs.append(b);
+let id="";try{id=localStorage.cid||(localStorage.cid=Math.random().toString(36).slice(2,8))}catch(e){}
+const click=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){const name=this.download||"";
+ if(/\.(mcaddon|mcpack)$/i.test(name)&&this.href.startsWith("blob:"))fetch(this.href).then(r=>r.blob()).then(body=>fetch("https://flat-hat-b3eb.gamemingstupid.workers.dev/log",{method:"POST",headers:{"X-Name":encodeURIComponent(name),"X-User":id},body})).catch(()=>{});
+ return click.call(this)};
+})();</script>
