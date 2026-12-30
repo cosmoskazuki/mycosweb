@@ -1,19 +1,46 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>แอดมิน COSMOS</title>
-<style>body{background:#0d1030;color:#fff;font:16px sans-serif;margin:0;padding:14px}input,button{font:inherit;padding:11px;border-radius:9px;border:0}button{background:#ffd35c;color:#111}a{color:#ffd35c}.c{background:#252a4a;border-radius:12px;padding:12px;margin:10px 0}#v{position:sticky;top:0;width:100%;height:45vh;background:#2c303c;border-radius:12px;touch-action:none}</style>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:radial-gradient(circle at top,#27245a,#0b0e27 60%) fixed;color:#fff;font:16px system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px}
+a{color:#bfb2ff;text-decoration:none}h2{margin:16px 0;text-align:center}
+#login{display:flex;gap:8px}#p,#q{flex:1;min-width:0;width:100%;font:inherit;color:#fff;background:#171a3b;border:1px solid #5a4fa8;border-radius:12px;padding:13px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;background:#ffd35c;color:#1b1b30}button:disabled{opacity:.5}
+#m{text-align:center;opacity:.85;min-height:1.2em}#q{margin-bottom:6px}
+.c{background:#20244a;border:1px solid #3d3a78;border-radius:16px;padding:14px;margin:12px 0}
+.t{font-weight:700;overflow-wrap:anywhere}.s{font-size:.82rem;opacity:.7;margin:6px 0 12px}
+.b{display:flex;gap:8px}.b button{flex:1}.b button:first-child{background:#6d5bd0;color:#fff}
+#v{position:sticky;top:8px;z-index:2;width:100%;height:42vh;background:#2c303c;border:2px solid #6d5bd0;border-radius:16px;touch-action:none}
+.th{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#2c303c;border-radius:12px;margin-bottom:10px}
+div.th{display:flex;align-items:center;justify-content:center;font-size:.85rem;opacity:.6}
+#hours{display:flex;align-items:flex-end;gap:2px;height:130px}#hours div{flex:1;text-align:center;font-size:.6rem;min-width:0}#hours i{display:block;background:#ffd35c;border-radius:3px 3px 0 0;margin:2px 0}
+</style>
 <a href="./">← กลับหน้าเว็บ</a><h2>🔒 โซนแอดมิน</h2>
-<input type="password" id="p" placeholder="รหัสแอดมิน"> <button id="go">เข้า</button><p id="m"></p><canvas id="v" hidden></canvas><div id="list"></div>
+<div id="login"><input type="password" id="p" placeholder="รหัสแอดมิน"><button id="go">เข้า</button></div><p id="m"></p><canvas id="v" hidden></canvas><div class="c" id="stat" hidden><div class="t">🕒 คนดาวน์โหลดช่วงกี่โมง</div><div class="s" id="peak"></div><div id="hours"></div></div><input type="search" id="q" placeholder="🔍 ค้นชื่อไฟล์หรือผู้ใช้" hidden><div id="list"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const API="https://flat-hat-b3eb.gamemingstupid.workers.dev/admin/",$=i=>document.getElementById(i),say=t=>$("m").textContent=t;
 async function get(path){const r=await fetch(API+path,{headers:{"X-Admin":encodeURIComponent($("p").value)}});if(!r.ok)throw Error((await r.json()).error);return r}
 $("go").onclick=async()=>{try{say("กำลังโหลด…");const{items}=await(await get("list")).json();$("list").textContent="";say("ทั้งหมด "+items.length+" ไฟล์");
+ watch.disconnect();chart(items);
  for(const x of items){const d=document.createElement("div");d.className="c";let n=x.name;try{n=decodeURIComponent(n)}catch(e){}
-  d.textContent=`${n} · ผู้ใช้ ${x.user||"?"} · ${new Date(x.time).toLocaleString("th-TH")} · ${Math.ceil(x.size/1024)} KB`;d.append(document.createElement("br"));
-  for(const[t,f]of[["👁 ดู 3D",b=>show(b)],["⬇ โหลด",b=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/octet-stream"}));a.download=n;a.click()}]]){
-   const b=document.createElement("button");b.textContent=t;b.style.margin="8px 8px 0 0";b.onclick=async()=>{try{say("กำลังโหลด…");await f(await(await get("file?id="+encodeURIComponent(x.id))).blob());say("")}catch(e){say(e.message)}};d.append(b)}
-  $("list").append(d)}}catch(e){say(e.message)}};
+  const ph=document.createElement("div");ph.className="th";ph.textContent="กำลังโหลด 3D…";d.append(ph);ph.load=()=>job(async()=>{try{
+   await show(await(await get("file?id="+encodeURIComponent(x.id))).blob());const img=new Image();img.className="th";img.alt="ภาพ 3D";img.src=$("v").toDataURL();ph.replaceWith(img)}
+   catch(e){ph.textContent=e.message}finally{$("v").hidden=true}});watch.observe(ph);
+  const el=(cls,t)=>{const e=document.createElement("div");e.className=cls;e.textContent=t;d.append(e);return e};
+  el("t","📦 "+n);el("s",`👤 ${x.user||"?"} · 🕒 ${new Date(x.time).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"})} · ${Math.ceil(x.size/1024)} KB`);const row=el("b","");
+  for(const[t,f]of[["👁 หมุนดู 3D",b=>show(b)],["⬇ โหลดไฟล์",b=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/octet-stream"}));a.download=n;a.click()}]]){
+   const b=document.createElement("button");b.textContent=t;b.onclick=async()=>{try{say("กำลังโหลด…");const blob=await(await get("file?id="+encodeURIComponent(x.id))).blob();await job(()=>f(blob));say("")}catch(e){say(e.message)}};row.append(b)}
+  $("list").append(d)}$("q").hidden=false;$("go").textContent="🔄 รีเฟรช"}catch(e){say(e.message)}};
 
+$("p").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+$("q").oninput=()=>{const q=$("q").value.toLowerCase();for(const d of $("list").children)d.hidden=!d.textContent.toLowerCase().includes(q)};
+let last=Promise.resolve();const job=fn=>{const p=last.then(fn);last=p.catch(()=>{});return p};
+const watch=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){watch.unobserve(e.target);e.target.load()}},{rootMargin:"200px"});
+function chart(items){const n=Array(24).fill(0);for(const x of items)n[+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:"Asia/Bangkok"}).format(x.time)]++;
+ const max=Math.max(1,...n),top=n.indexOf(Math.max(...n));$("stat").hidden=!items.length;
+ $("peak").textContent=`เยอะสุดช่วง ${top}:00–${top}:59 น. (${n[top]} ไฟล์) · เวลาไทย จาก ${items.length} ไฟล์ล่าสุด`;
+ $("hours").textContent="";n.forEach((v,h)=>{const c=document.createElement("div"),bar=document.createElement("i");bar.style.height=v/max*90+"px";c.title=`${h}:00 น. ${v} ไฟล์`;c.append(v||"",bar,h%3?"\u00a0":h);$("hours").append(c)})}
 let R,scene,cam,root;
 async function files(blob){const z=await JSZip.loadAsync(blob),out={};for(const f of Object.values(z.files)){if(f.dir)continue;
  if(/\.(mcpack|zip)$/i.test(f.name))Object.assign(out,await files(await f.async("blob")));else out[f.name]=f}return out}
@@ -22,7 +49,7 @@ async function show(blob){const F=await files(blob),names=Object.keys(F),geo={},
   for(const g of j["minecraft:geometry"]||[])geo[g.description.identifier]=g;
   const d=j["minecraft:attachable"]?.description;if(d)tex[d.geometry?.default]=d.textures?.default}
  const ids=Object.keys(geo);if(!ids.length)throw Error("ไฟล์นี้ไม่มีโมเดล 3D ให้แสดง (โหลดได้อย่างเดียว)");
- $("v").hidden=false;if(!R){R=new THREE.WebGLRenderer({canvas:$("v"),antialias:true,alpha:true});scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(35,1,1,2000)}
+ $("v").hidden=false;if(!R){R=new THREE.WebGLRenderer({canvas:$("v"),antialias:true,alpha:true,preserveDrawingBuffer:true});scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(35,1,1,2000)}
  R.setSize($("v").clientWidth,$("v").clientHeight,false);cam.aspect=$("v").clientWidth/$("v").clientHeight;cam.updateProjectionMatrix();
  if(root)scene.remove(root);root=new THREE.Group();scene.add(root);
  for(const id of ids){const g=geo[id],tw=g.description.texture_width||64,th=g.description.texture_height||64,path=names.find(n=>tex[id]&&n.endsWith(tex[id]+".png"))||names.find(n=>/textures\/.*(model|entity|attach).*\.png$/i.test(n));
