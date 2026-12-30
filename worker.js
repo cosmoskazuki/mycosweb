@@ -82,7 +82,10 @@ export default {
       const models = [...pick(/gemini-[\d.]+-flash$/).slice(0, 2), ...pick(/gemini-[\d.]+-flash-lite$/).slice(0, 2)];
       if (!models.length) { await refund(); return reply({ error: "key ใช้ไม่ได้ หรือไม่พบรุ่น Flash" }, 502); }
 
-      const prompt = 'สร้างโมเดลสไตล์ Minecraft จากกล่องสี่เหลี่ยม ไม่เกิน 220 ชิ้น (ของที่โค้งหรือมีรายละเอียดเยอะให้ใช้หลายชิ้นเล็ก ๆ) แกน y ชี้ขึ้น ฐานอยู่ y=0 กึ่งกลาง x=0 z=0 ขนาดรวมไม่เกิน 32 หน่วย ตอบเป็น JSON array เท่านั้น: [{"name":"..","from":[x,y,z],"to":[x,y,z],"color":"#rrggbb"}]\nคำอธิบาย: ' + (String(text).slice(0, 500) || "ทำตามรูป");
+      const prompt = 'ออกแบบโมเดลสไตล์ Minecraft ให้ดูรู้ว่าเป็นอะไร แกน y ชี้ขึ้น หันหน้าแบนของโมเดลบนระนาบ XY ฐาน y=0 กึ่งกลาง x=0 สูงหรือกว้างไม่เกิน 32 ถ้ามีรูปให้ลอกตำแหน่งและสัดส่วนตามรูป ตอบเป็น JSON array ของชิ้นส่วนเท่านั้น มี 3 ชนิด: '
+        + '{"type":"line","pts":[[x,y],..],"width":1,"depth":1,"color":"#rrggbb"} สำหรับด้าม แท่ง หนาม เส้นโค้ง; '
+        + '{"type":"blade","top":[[x,y],..],"bottom":[[x,y],..],"depth":1,"color":"#rrggbb","spine":"#rrggbb","edge":"#rrggbb"} สำหรับใบมีด ปีก แผ่นโค้ง โดย top และ bottom เริ่มและจบทิศเดียวกัน ให้จุดอย่างน้อย 5 จุดต่อเส้นโค้ง ปลายแหลมให้สองเส้นมาบรรจบกัน; '
+        + '{"type":"box","from":[x,y,z],"to":[x,y,z],"color":"#rrggbb"} สำหรับชิ้นตันเช่นหัว เกราะ อัญมณี. ใช้ 5-40 ชิ้น\nคำอธิบาย: ' + (String(text).slice(0, 500) || "ทำตามรูป");
       const parts = [{ text: prompt }];
       if (image) parts.push({ inline_data: { mime_type: "image/png", data: image } });
       const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } });

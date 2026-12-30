@@ -492,16 +492,30 @@ for(const t of[&quot;pointerup&quot;,&quot;pointercancel&quot;])document.addEven
 cv.addEventListener(&quot;wheel&quot;,e=&gt;{e.preventDefault();zoomBy(e.deltaY&lt;0?1.15:.87)},{passive:false});
 })();
 
+function expand(list){const out=[],N=v=&gt;Number.isFinite(v),pt=a=&gt;(a||[]).filter(p=&gt;Array.isArray(p)&amp;&amp;N(p[0])&amp;&amp;N(p[1])).map(p=&gt;p.map(v=&gt;Math.max(-48,Math.min(48,v)))),
+ r2=v=&gt;Math.round(v*100)/100,clamp=(v,d)=&gt;Math.max(.3,Math.min(32,N(+v)&amp;&amp;+v&gt;0?+v:d));
+ const seg=(a,b,w,dp,color,name)=&gt;{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L&lt;.01||out.length&gt;400)return;const size=[r2(L+.25),r2(w),r2(dp)];
+  out.push({size,from:[r2((a[0]+b[0])/2-size[0]/2),r2((a[1]+b[1])/2-size[1]/2),r2(-size[2]/2)],ang:r2(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI),color,name})};
+ const sample=(q,n)=&gt;{const L=[0];for(let i=1;i&lt;q.length;i++)L.push(L[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));
+  return Array.from({length:n+1},(_,i)=&gt;{const t=L.at(-1)*i/n;let k=0;while(k&lt;q.length-2&amp;&amp;L[k+1]&lt;t)k++;const f=(t-L[k])/(L[k+1]-L[k]||1);return[0,1].map(j=&gt;q[k][j]+(q[k+1][j]-q[k][j])*f)})};
+ for(const p of list){if(!p)continue;const name=String(p.type||&quot;cube&quot;);
+  if(p.type===&quot;line&quot;){const q=pt(p.pts);for(let i=1;i&lt;q.length;i++)seg(q[i-1],q[i],clamp(p.width,1),clamp(p.depth,1),p.color,name)}
+  else if(p.type===&quot;blade&quot;){const a=pt(p.top),b=pt(p.bottom);if(a.length&lt;2||b.length&lt;2)continue;const n=14,A=sample(a,n),B=sample(b,n),dp=clamp(p.depth,1);
+   for(const[f0,f1,color,k]of[[0,.18,p.spine||p.color,.8],[.18,.75,p.color,1],[.75,1,p.edge||p.color,.6]]){const f=(f0+f1)/2,mid=A.map((t,i)=&gt;[0,1].map(j=&gt;t[j]+(B[i][j]-t[j])*f));
+    for(let i=0;i&lt;n;i++){const wd=(Math.hypot(A[i][0]-B[i][0],A[i][1]-B[i][1])+Math.hypot(A[i+1][0]-B[i+1][0],A[i+1][1]-B[i+1][1]))/2*(f1-f0);seg(mid[i],mid[i+1],Math.max(.3,wd+.1),dp*k,color,name)}}}
+  else if(Array.isArray(p.from)&amp;&amp;Array.isArray(p.to)&amp;&amp;[...p.from,...p.to].every(N)){const size=[0,1,2].map(k=&gt;Math.max(.3,Math.min(32,Math.abs(p.to[k]-p.from[k]))));out.push({size,from:[0,1,2].map(k=&gt;Math.min(p.from[k],p.to[k])),ang:0,color:p.color,name})}}
+ return out}
 $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).value.trim(),file=$(&quot;ai_img&quot;).files[0],out=t=&gt;$(&quot;ai_msg&quot;).textContent=t;
  if(!(text||file)){out(&quot;ใส่คำอธิบายหรือรูปก่อน&quot;);return}$(&quot;ai_go&quot;).disabled=true;out(&quot;กำลังสร้าง…&quot;);
  try{let image=&quot;&quot;;if(file){const url=await new Promise((ok,no)=&gt;{const r=new FileReader;r.onload=()=&gt;ok(r.result);r.onerror=no;r.readAsDataURL(file)});image=url.split(&quot;,&quot;)[1]}
   const r=await fetch(&quot;https://flat-hat-b3eb.gamemingstupid.workers.dev&quot;,{method:&quot;POST&quot;,headers:{&quot;Content-Type&quot;:&quot;application/json&quot;},body:JSON.stringify({text,image})}),j=await r.json();
   if(!r.ok)throw Error(j.error||r.status);const list=j.blocks;
-  const num=a=&gt;Array.isArray(a)&amp;&amp;a.length==3&amp;&amp;a.every(Number.isFinite),ok=list.filter(b=&gt;num(b.from)&amp;&amp;num(b.to)).slice(0,220);
+  const ok=expand(Array.isArray(list)?list:[]).slice(0,220);
   if(!ok.length)throw Error(&quot;AI ตอบมาไม่เป็นรูปแบบที่ใช้ได้ ลองกดใหม่&quot;);
   snap();src=null;T=[];const g=uid();
-  C=ok.map(b=&gt;{const size=b.to.map((v,k)=&gt;Math.max(1,Math.min(32,Math.round(Math.abs(v-b.from[k]))))),c=own(size,b.from.map((v,k)=&gt;Math.min(v,b.to[k]))),t=T[T.length-1],col=/^#[0-9a-f]{6}$/i.test(b.color)?rgb(b.color):[185,192,204];
-   for(let k=0;k&lt;t.d.data.length;k+=4)t.d.data.set([...col,255],k);c.g=g;c.name=String(b.name||&quot;cube&quot;);return c});
+  C=ok.map(b=&gt;{const c=own(b.size.map(v=&gt;Math.max(1,Math.ceil(v))),b.from),t=T[T.length-1],col=/^#[0-9a-f]{6}$/i.test(b.color)?rgb(b.color):[185,192,204];
+   for(let k=0;k&lt;t.d.data.length;k+=4)t.d.data.set([...col,255],k);c.to=b.from.map((v,k)=&gt;v+b.size[k]);
+   if(b.ang){const e={r:[0,0,b.ang],o:b.from.map((v,k)=&gt;v+b.size[k]/2)};c.er=e;c.turns=[e,...(c.turns||[])]}c.g=g;c.name=b.name;return c});
   ci=0;fit();out(&quot;สร้างแล้ว &quot;+C.length+&quot; ชิ้น (เหลือ &quot;+j.left+&quot; ครั้งวันนี้)&quot;)}
  catch(e){out(&quot;ไม่สำเร็จ: &quot;+e.message)}
  $(&quot;ai_go&quot;).disabled=false};
@@ -1422,12 +1436,20 @@ function shapeCore(els,bust,waist,muscle){
     if([8,12,4].some((v,i)=>Math.abs(d[i]-v)>.05)||Math.abs(y0-12)>.05||Math.abs(x)>.05||Math.abs(z)>.05||Object.values(e.faces||{}).some(f=>f.rotation))return[e];
     found++;
     const off=addonInflate(e),F=e.faces||{},slices=[];
-    const W=waist?[4,3.85,3.5,3.2,3,3,3.2,3.5,3.8,4,4,4]:Array(12).fill(4),Z=waist?[2,1.95,1.85,1.75,1.7,1.7,1.8,1.9,2,2,2,2]:Array(12).fill(2);
+    const W=waist?[3.7,3.4,3.1,2.85,2.8,2.9,3,3.3,3.45,3.6,3.75,3.9]:Array(12).fill(4),ZF=waist?[2,1.95,1.9,1.85,1.8,1.8,1.8,1.8,1.85,1.9,1.95,2]:Array(12).fill(2),ZB=waist?[1.9,1.75,1.65,1.55,1.5,1.4,1.3,1.8,1.85,1.9,1.95,2]:Array(12).fill(2);
     const part=(f,a,b,u)=>{if(!f||!f.uv||f.texture==null)return{uv:[0,0,0,0],texture:null};const[u0,v0,u1,v1]=f.uv,[p,q]=u||[0,1],h=v1-v0,w=u1-u0;return{texture:f.texture,uv:[u0+w*p,v0+h*a,u0+w*q,v0+h*b]}};
     const faces=(a,b,back,side)=>{const s=Math.min(1/12,b-a);return{north:part(F.north,a,b),south:back?part(F.south,a,b):part(),east:part(F.east,a,b,side&&[.75,1]),west:part(F.west,a,b,side&&[0,.25]),up:part(F.north,a+s,a),down:part(F.north,b-s,b)}};
     const cube=(w,y,top,z0,z1,fc)=>slices.push({...e,box_uv:false,inflate:0,from:[-w,y,z0],to:[w,top,z1],faces:fc});
-    for(let j=0;j<12;j++){const y=12+j;cube(W[j]+off,y-(j?0:off),y+1+(j<11?0:off),-Z[j]-off,Z[j]+off,faces((11-j)/12,(12-j)/12,true))}
-    if(bust)[.5,.82,.98,1,.93,.8,.62,.42,.22].forEach((k,j)=>{const y=18+j*.5,r=Math.floor(y)-12;cube(W[r]+off,y,y+.5,-Z[r]-off-bust*k,-Z[r]-off+.05,faces((23.5-y)/12,(24-y)/12,false,true))});
+    const cube0=(x0,x1,y0,y1,z0,z1,fc)=>slices.push({...e,box_uv:false,inflate:0,from:[x0,y0,z0],to:[x1,y1,z1],faces:fc});
+    for(let j=0;j<12;j++){const y=12+j;cube(W[j]+off,y-(j?0:off),y+1+(j<11?0:off),-ZF[j]-off,ZB[j]+off,faces((11-j)/12,(12-j)/12,true))}
+    /* ทรงตามต้นแบบ แบบหน้าน้อย (ข้างละ 24 หน้า) เพื่อไม่ให้แล็ก */
+    if(bust&&F.north&&F.north.uv&&F.north.texture!=null){const[D,rx,up,dn]=bust>2?[2,1.95,2.6,2.3]:bust>1.2?[1.4,1.85,2.35,2.05]:[.9,1.75,2.1,1.8],[u0,v0,u1,v1]=F.north.uv,c=n=>Math.max(0,Math.min(1,n));
+      for(const cx of[-1.85,1.85]){const vs={},faces={},n=8,ring=[[1,0],[.85,.6],[.52,.92]].map(([w,d],r)=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI,id="r"+r+"_"+i,y=19.8+Math.sin(a)*w*(Math.sin(a)>0?up:dn)-.35*d,row=Math.max(0,Math.min(11,Math.floor(y)-12));
+          vs[id]=[cx+Math.cos(a)*rx*w,y,-ZF[row]-off+.05-D*d];return id}));
+        const row=7;vs.tip=[cx,19.4,-ZF[row]-off+.05-D];
+        const uv=id=>[u0+(u1-u0)*c((e.to[0]-vs[id][0])/8),v0+(v1-v0)*c((24-vs[id][1])/12)],add=(k,ids)=>faces[k]={vertices:ids,uv:Object.fromEntries(ids.map(id=>[id,uv(id)])),texture:F.north.texture};
+        for(let i=0;i<n;i++){const j=(i+1)%n;for(let r=0;r<2;r++)add("q"+r+i,[ring[r][i],ring[r+1][i],ring[r+1][j],ring[r][j]]);add("t"+i,[ring[2][i],"tip",ring[2][j]])}
+        slices.push({type:"mesh",name:"bust",uuid:e.uuid,origin:[0,0,0],rotation:[0,0,0],vertices:vs,faces})}}
     return slices});
   return{out,found}}
 function bbBakeRaw(id,sl){
