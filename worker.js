@@ -82,7 +82,7 @@ export default {
       const models = [...pick(/gemini-[\d.]+-flash$/).slice(0, 2), ...pick(/gemini-[\d.]+-flash-lite$/).slice(0, 2)];
       if (!models.length) { await refund(); return reply({ error: "key ใช้ไม่ได้ หรือไม่พบรุ่น Flash" }, 502); }
 
-      const prompt = 'สร้างโมเดลสไตล์ Minecraft จากกล่องสี่เหลี่ยม ไม่เกิน 40 ชิ้น แกน y ชี้ขึ้น ฐานอยู่ y=0 กึ่งกลาง x=0 z=0 ขนาดรวมไม่เกิน 32 หน่วย ตอบเป็น JSON array เท่านั้น: [{"name":"..","from":[x,y,z],"to":[x,y,z],"color":"#rrggbb"}]\nคำอธิบาย: ' + (String(text).slice(0, 500) || "ทำตามรูป");
+      const prompt = 'สร้างโมเดลสไตล์ Minecraft จากกล่องสี่เหลี่ยม ไม่เกิน 220 ชิ้น (ของที่โค้งหรือมีรายละเอียดเยอะให้ใช้หลายชิ้นเล็ก ๆ) แกน y ชี้ขึ้น ฐานอยู่ y=0 กึ่งกลาง x=0 z=0 ขนาดรวมไม่เกิน 32 หน่วย ตอบเป็น JSON array เท่านั้น: [{"name":"..","from":[x,y,z],"to":[x,y,z],"color":"#rrggbb"}]\nคำอธิบาย: ' + (String(text).slice(0, 500) || "ทำตามรูป");
       const parts = [{ text: prompt }];
       if (image) parts.push({ inline_data: { mime_type: "image/png", data: image } });
       const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } });

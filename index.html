@@ -497,7 +497,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
  try{let image=&quot;&quot;;if(file){const url=await new Promise((ok,no)=&gt;{const r=new FileReader;r.onload=()=&gt;ok(r.result);r.onerror=no;r.readAsDataURL(file)});image=url.split(&quot;,&quot;)[1]}
   const r=await fetch(&quot;https://flat-hat-b3eb.gamemingstupid.workers.dev&quot;,{method:&quot;POST&quot;,headers:{&quot;Content-Type&quot;:&quot;application/json&quot;},body:JSON.stringify({text,image})}),j=await r.json();
   if(!r.ok)throw Error(j.error||r.status);const list=j.blocks;
-  const num=a=&gt;Array.isArray(a)&amp;&amp;a.length==3&amp;&amp;a.every(Number.isFinite),ok=list.filter(b=&gt;num(b.from)&amp;&amp;num(b.to)).slice(0,40);
+  const num=a=&gt;Array.isArray(a)&amp;&amp;a.length==3&amp;&amp;a.every(Number.isFinite),ok=list.filter(b=&gt;num(b.from)&amp;&amp;num(b.to)).slice(0,220);
   if(!ok.length)throw Error(&quot;AI ตอบมาไม่เป็นรูปแบบที่ใช้ได้ ลองกดใหม่&quot;);
   snap();src=null;T=[];const g=uid();
   C=ok.map(b=&gt;{const size=b.to.map((v,k)=&gt;Math.max(1,Math.min(32,Math.round(Math.abs(v-b.from[k]))))),c=own(size,b.from.map((v,k)=&gt;Math.min(v,b.to[k]))),t=T[T.length-1],col=/^#[0-9a-f]{6}$/i.test(b.color)?rgb(b.color):[185,192,204];
