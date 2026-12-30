@@ -1,6 +1,6 @@
 // ตั้งค่าใน Cloudflare: Secret GEMINI_KEY, Variable ORIGIN (เช่น https://ชื่อคุณ.github.io), KV binding ชื่อ LIMIT
-const PER_USER = 5;   // ครั้งต่อคน (ต่อ IP) ต่อวัน
-const TOTAL = 100;    // ครั้งรวมทั้งเว็บต่อวัน
+const PER_USER = 15;   // ครั้งต่อคน (ต่อ IP) ต่อวัน
+const TOTAL = 300;    // ครั้งรวมทั้งเว็บต่อวัน
 const API = "https://generativelanguage.googleapis.com/v1beta/";
 
 export default {
