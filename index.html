@@ -12,7 +12,7 @@
 window.__STANDALONE=true;
 if(!(window.claude&&window.claude.use))window.claude={shim:1,use:async n=>n==="downloads"?{save:async({filename,data})=>{
   const fn=String(filename).replace(/_addon\.zip$/,"_addon.mcaddon").replace(/_skinpack\.zip$/,".mcpack"),b=data instanceof Blob?data:new Blob([data]),a=document.createElement("a");
-  a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}}:null};
+  a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}}:null};
 document.addEventListener("DOMContentLoaded",()=>{["admbtn","priv"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true})});
 </script>
 <style>
@@ -960,7 +960,7 @@ function bbmodel(){
 }
 function outline(){const out=[],G={};for(const c of cubes){if(!c.group){out.push(c.id);continue}
  if(!Object.hasOwn(G,c.group))out.push(G[c.group]={name:c.group,uuid:uid(),origin:[0,0,0],isOpen:true,children:[]});G[c.group].children.push(c.id)}return out}
-function download(name,text){const a=document.createElement(&quot;a&quot;);a.href=URL.createObjectURL(new Blob([text],{type:&quot;application/json&quot;}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function download(name,text){const a=document.createElement(&quot;a&quot;);a.href=URL.createObjectURL(new Blob([text],{type:&quot;application/json&quot;}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 const base=()=>src.name.replace(/\.png$/i,&quot;&quot;);
 $(&quot;exp&quot;).onclick=()=>{if(!src||!cubes.length)return say(&quot;ยังไม่มีข้อมูลให้ Export&quot;);
  const n=cubes.reduce((t,c)=>t+FACES.filter(f=>c.faces[f]).length,0);const out=bbmodel(),bad=checkExport(out);if(bad)return say(&quot;ยกเลิก Export: &quot;+bad);
@@ -1042,7 +1042,7 @@ const H8=[8,8,8],slots=()=>$("allsl").checked&&mode==="full"?["head","chest","le
 const shown=sl=>disp==="auto"||slots().length>1?sl:disp;
 
 function setUI(){
-  $("smw").hidden=mode!=="full";
+  $("smw").hidden=mode==="skin";
   $("mix").hidden=mode==="bb";
   $("tplw").hidden=mode!=="bb"||!bb;$("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;if(mode==="bb")$("file").removeAttribute("accept");else $("file").accept="image/*";
   $("hatw").hidden=mode==="all"||mode==="bb";$("slimw").hidden=$("allw").hidden=mode!=="full";
@@ -1561,7 +1561,7 @@ const STD=[["root",null,[0,0,0]],["waist","root",[0,12,0]],["Body","waist",[0,18
 function stdSkeleton(geo){
   const g=geo["minecraft:geometry"][0],old={};
   for(const b of g.bones)old[b.name==="body"?"Body":b.name]=b;
-  g.bones=STD.map(([name,parent,pivot])=>({name,...(parent?{parent}:{}),...(old[name]?{rotation:old[name].rotation}:{}),cubes:(old[name]&&old[name].cubes)||[]}))
+  g.bones=STD.map(([name,parent,pivot])=>({name,...(parent?{parent}:{}),pivot:[...pivot],...(old[name]?{rotation:old[name].rotation}:{}),cubes:(old[name]&&old[name].cubes)||[]}))
     .concat(g.bones.filter(b=>b.name!=="body"&&!STD.some(s=>s[0]===b.name)));
   return geo;
 }
@@ -1610,7 +1610,7 @@ function rigBaked(src){
     if(b.parent==="body")b.parent=up?"Bodysea":"Body";else if(!up)b.parent=m[0]}
   for(const b of bones.slice()){
     const m=LOW[b.name];if(!m)continue;
-    const[child,cut]=m,up=[],low=[];
+    const[child,cut]=m,up=[],low=[],rings=[];
     for(const c of b.cubes||[]){
       const y0=c.origin[1],h=c.size[1],y1=y0+h;
       if(y1<=cut){low.push(c);continue}if(y0>=cut){up.push(c);continue}
@@ -1619,7 +1619,11 @@ function rigBaked(src){
       a.origin[1]=cut;a.size[1]=r(y1-cut);d.size[1]=r(cut-y0);
       for(const k of["north","south","east","west"]){if(!c.uv[k])continue;const v=c.uv[k].uv[1],vh=c.uv[k].uv_size[1];
         a.uv[k].uv_size[1]=r(vh*f);d.uv[k].uv[1]=r(v+vh*f);d.uv[k].uv_size[1]=r(vh*(1-f))}
-      up.push(a);low.push(d)}
+      up.push(a);low.push(d);
+      const n=c.uv.north;if(n){const px=Math.min(n.uv_size[1]/h*.25,n.uv_size[1]*(1-f));rings.push([c,{uv:[n.uv[0],r(n.uv[1]+n.uv_size[1]*f)],uv_size:[n.uv_size[0],r(px)]}])}}
+    // ข้อต่อสมูท: ทรงกระบอกปิดช่องว่างตรงศอก/เข่า (ทั้งชั้นผิวและชั้นเสื้อผ้า)
+    if(b.name!=="body"&&$("smooth").checked)for(const[c,uv]of rings){const n=c.inflate||0,[wx,,dz]=c.size,p=[r(c.origin[0]+wx/2),cut,r(c.origin[2]+dz/2)];
+      joinRing(p,dz/2+n-.03,wx+2*n-.06,"x",uv,low);joinRing(p,wx/2+n-.03,dz+2*n-.06,"z",uv,low)}
     const torso=b.name==="body";
     b.cubes=torso?low:up;
     bones.push({name:child,parent:b.name,cubes:torso?up:low});
@@ -1986,7 +1990,7 @@ async function saveFile(filename,data,localName){
     // ช่องดาวน์โหลดของแอปอาจไม่รับ .bbmodel จึงห่อเป็น zip
     if(!window.claude.shim&&!/\.(zip|png|json|txt)$/i.test(filename)){const z=new JSZip();z.file(filename,data);data=await z.generateAsync({type:"blob"});filename=filename.replace(/\.[^.]+$/,"")+".zip"}
     await d.save({filename,data});return}}
-  const a=document.createElement("a");a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=localName||filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const a=document.createElement("a");a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=localName||filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 const png=c=>new Promise(r=>c.toBlob(r,"image/png"));
 $("dl").onclick=async()=>{
@@ -2594,7 +2598,7 @@ function useTex(i){const fam=families().find(([,v])=>v.includes(i));if(!fam)thro
   for(const e of M.elements||[])for(const f of Object.values(e.faces||{}))if(f&&set.has(tIdx(f.texture))&&tIdx(f.texture)!==i){f.texture=i;n++}
   if(!n)throw new Error("ไม่มีหน้าไหนใช้รูปอื่นในกลุ่มนี้ให้สลับ")}
 const clean=x=>String(x||"v").replace(/\.[^.]+$/,"").replace(/[^A-Za-z0-9_\-\u0E00-\u0E7F]/g,"_");
-async function saveBlob(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2500)}
+async function saveBlob(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
 $("x_vexp").onclick=async()=>{if(!M){say(NOM,"x_m5");return}const fm=families()[+$("x_fam").value];if(!fm){say("ไม่มีกลุ่มรูปให้ส่งออก","x_m5");return}
   const base=($("x_name").value||M.name||"model").replace(/[^A-Za-z0-9_\-]/g,"_"),files=[];
   for(const i of fm[1]){const keep=M;M=JSON.parse(JSON.stringify(keep));try{useTex(i)}catch(_){}files.push([`${base}_${clean(M.textures[i].name)}.bbmodel`,bbOut(M)]);M=keep}
@@ -3303,7 +3307,7 @@ window.mergedModel=async()=>{const files=[...$("mg_files").files];if(files.lengt
 $("mg_go").onclick=async()=>{try{
  const files=[...$("mg_files").files];if(files.length<2)throw new Error("เลือกอย่างน้อย 2 ไฟล์");
  const list=[];for(const f of files){let j;try{j=JSON.parse(await f.text())}catch{throw new Error(f.name+" อ่านไม่ได้")}list.push([f.name,j])}
- const{out,warn}=merge(await scored(list)),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="merged.bbmodel";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ const{out,warn}=merge(await scored(list)),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="merged.bbmodel";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  $("mg_msg").textContent=`รวม ${files.length} ไฟล์: ${out.elements.length} ชิ้น ${out.textures.length} Texture ${warn.join(" · ")}`;
 }catch(e){$("mg_msg").textContent=e.message}};
 })();
@@ -3552,7 +3556,7 @@ async function build(m){
 $("wp_go").onclick=async()=>{try{
  const f=$("wp_file").files[0];if(!f)throw new Error("เลือกโมเดลอาวุธก่อน");if(!window.JSZip)throw new Error("ยังโหลด JSZip ไม่ได้");
  let m;try{m=JSON.parse(await f.text())}catch{throw new Error("อ่านไฟล์ไม่ได้")}if(!m.meta||!Array.isArray(m.elements))throw new Error("ไม่ใช่ .bbmodel");
- const r=await build(m),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([r.blob],{type:"application/octet-stream"}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ const r=await build(m),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([r.blob],{type:"application/octet-stream"}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  $("wp_msg").textContent="สร้างแล้ว ในเกมใช้คำสั่ง /give @s "+r.full+($("wp_test").checked?"\nท่าทดสอบ: /give @s "+r.full.replace(/weapon$/,"test1")+" (เปลี่ยนเลข 1-6)":"");
 }catch(e){$("wp_msg").textContent=e.message}};
 })();
