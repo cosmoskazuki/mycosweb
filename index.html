@@ -667,7 +667,6 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 <input type="file" id="file">
 <button id="a_edit">✏️ จิ้มแก้ / ลบชิ้นส่วนของโมเดลนี้</button>
 <label id="tplw" hidden style="display:block;margin:8px 0">ใช้โครง bbmodel นี้กับ PNG ตัวอื่น (ผัง UV ต้องเหมือนกัน เลือกหลายไฟล์ได้ถ้าโบว์แยกรูป)<input type="file" id="tplf" accept="image/*" multiple></label>
-<label class="chk" id="rigw"><input type="checkbox" id="rig" checked> ข้อต่อศอก/เข่าอัตโนมัติ (ชิ้นที่สวมงอตอนเดิน)</label>
 <label class="chk" id="smw"><input type="checkbox" id="smooth" checked> ข้อต่อสมูท (ปิดช่องว่างตรงรอยงอ แบบ Mochi)</label>
     <div id="mix">
     <label>รวมสกินจากหลายรูป (แบบ Mochi) เลือกได้หลายไฟล์ รูปล่างสุดจะทับรูปบน<input type="file" id="mixf" accept="image/*" multiple></label>
@@ -682,6 +681,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 <label>หน้าอก 3D<select id="a_bust"><option value="0">ไม่ใส่</option><option value="1">เล็ก</option><option value="1.7">กลาง</option><option value="2.4">ใหญ่</option></select></label>
 <label class="chk"><input type="checkbox" id="a_waist"> เอว S</label>
 <label class="chk"><input type="checkbox" id="a_muscle"> ตัวกล้าม (ถ้าเลือก จะไม่ใช้หน้าอก/เอว S)</label>
+<label class="chk"><input type="checkbox" id="a_joint"> สกินมีข้อต่อ (ใช้กับอีโมต)</label>
 <p class="h" id="a_shapemsg" role="status"></p>
 <div class="sg" id="seg2" style="grid-template-columns:1fr 1fr"><button data-r="512">512</button><button data-r="1024" class="on">1024</button></div>
 <div class="r"><label>ชื่อไอเท็ม<input id="name" value="Custom Wear"></label><label>namespace (a-z 0-9 _)<input id="ns" value="myhead"></label></div>
@@ -1042,7 +1042,7 @@ const H8=[8,8,8],slots=()=>$("allsl").checked&&mode==="full"?["head","chest","le
 const shown=sl=>disp==="auto"||slots().length>1?sl:disp;
 
 function setUI(){
-  $("rigw").hidden=$("smw").hidden=mode!=="full";
+  $("smw").hidden=mode!=="full";
   $("mix").hidden=mode==="bb";
   $("tplw").hidden=mode!=="bb"||!bb;$("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;$("file").accept=mode==="bb"?".bbmodel,.json,image/*":"image/*";
   $("hatw").hidden=mode==="all"||mode==="bb";$("slimw").hidden=$("allw").hidden=mode!=="full";
@@ -1056,7 +1056,7 @@ function setUI(){
 $("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b));$("file").value=$("mixf").value="";$("mixl").innerHTML="";mix=[];img=bb=tex=null;$("tplw").hidden=true;$("dl").disabled=true;$("msg").textContent="อัปโหลดไฟล์ในขั้นตอน ① เพื่อเริ่ม";setUI()};
 $("seg2").onclick=e=>{const b=e.target.closest("button");if(!b)return;R=+b.dataset.r;[...$("seg2").children].forEach(x=>x.classList.toggle("on",x===b));if(img)build()};
 $("seg3").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;slot=b.dataset.s;setUI()};
-["hat","slim","allsl","rig","smooth"].forEach(i=>$(i).onchange=setUI);
+["hat","slim","allsl","smooth"].forEach(i=>$(i).onchange=setUI);
 $("seg4").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;disp=b.dataset.p;setUI()};
 $("dr").oninput=()=>{$("drv").textContent=$("dr").value;if(img)build()};
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("อ่านรูปไม่ได้"));i.src=src});
@@ -1383,7 +1383,7 @@ function zfixBones(bones) {
 /* addon เท่านั้น: แขนเสื้อ 0.26 (ค่าของ .bbmodel) นับเป็น 0.25 ให้ zfixBones จัดระยะเหมือนเดิม · ไม่แก้ข้อมูลโมเดล */
 const addonInflate=e=>{const n=e.inflate||0;return Math.abs(n-.26)<1e-9&&/^(right|left)(Sleeve|Arm_layer)$/.test(e.name)?.25:n};
 /* หน้าอก 3D / เอว S: ตัดคิวบ์ลำตัว 8×12×4 เป็นชั้น แบ่ง UV เดิมตามความสูง (ใช้เฉพาะแท็บสร้าง addon) */
-document.addEventListener("change",e=>{if((e.target.id==="a_bust"||e.target.id==="a_waist"||e.target.id==="a_muscle")&&img)build()});
+document.addEventListener("change",e=>{if((e.target.id==="a_bust"||e.target.id==="a_waist"||e.target.id==="a_muscle"||e.target.id==="a_joint")&&img)build()});
 function shapeEls(els){
   const bust=+$("a_bust").value,waist=$("a_waist").checked,muscle=$("a_muscle").checked,msg=$("a_shapemsg");
   if(!document.querySelector('#tabs [data-t="1"].on'))return els;
@@ -1554,11 +1554,23 @@ function joinRing(c,rad,len,axis,uv,out){ // ทรงกระบอก 8 เ�
   const r=v=>Math.round(v*1000)/1000,w=2*rad*Math.tan(Math.PI/8)+.02,f={north:uv,south:uv,east:uv,west:uv,up:uv,down:uv},X=axis==="x";
   for(let i=0;i<8;i++)out.push({origin:(X?[c[0]-len/2,c[1]-w/2,c[2]-rad]:[c[0]-rad,c[1]-w/2,c[2]-len/2]).map(r),size:(X?[len,w,rad]:[rad,w,len]).map(r),rotation:X?[i*45,0,0]:[0,0,i*45],pivot:c.map(r),uv:f});
 }
+// โครงกระดูกมาตรฐานตามแอดออน RieeMoteX (ชื่อ, ลำดับชั้น, จุดหมุน)
+const STD=[["root",null,[0,0,0]],["waist","root",[0,12,0]],["Body","waist",[0,18.5,0]],["Bodysea","Body",[0,18,0]],["head","Bodysea",[0,24,0]],
+  ["leftArm","Bodysea",[5,22,0]],["La","leftArm",[5.5,18,0]],["rightArm","Bodysea",[-5,22,0]],["Ra","rightArm",[-5.5,18,0]],
+  ["leftLeg","root",[1.9,12,0]],["Ll","leftLeg",[1.9,6,0]],["rightLeg","root",[-1.9,12,0]],["Rl","rightLeg",[-1.9,6,0]]];
+function stdSkeleton(geo){
+  const g=geo["minecraft:geometry"][0],old={};
+  for(const b of g.bones)old[b.name==="body"?"Body":b.name]=b;
+  g.bones=STD.map(([name,parent,pivot])=>({name,...(parent?{parent}:{}),...(old[name]?{rotation:old[name].rotation}:{}),cubes:(old[name]&&old[name].cubes)||[]}))
+    .concat(g.bones.filter(b=>b.name!=="body"&&!STD.some(s=>s[0]===b.name)));
+  return geo;
+}
 function rigGeo(geo){
   const bones=geo["minecraft:geometry"][0].bones,r=v=>Math.round(v*1000)/1000;
   for(const b of bones.slice()){
-    if(!/^(right|left)(Arm|Leg)$/.test(b.name))continue;
-    const cut=/Arm/.test(b.name)?18:6,up=[],low=[],main=b.cubes.find(c=>!c.inflate);
+    const torso=b.name==="body";
+    if(!torso&&!/^(right|left)(Arm|Leg)$/.test(b.name))continue;
+    const cut=torso||/Arm/.test(b.name)?18:6,up=[],low=[],main=b.cubes.find(c=>!c.inflate);
     if(!main)continue;
     const cx=r(main.origin[0]+main.size[0]/2),cz=r(main.origin[2]+main.size[2]/2);let joint=null;
     for(const c of b.cubes){const y0=c.origin[1],h=c.size[1],y1=y0+h;
@@ -1572,12 +1584,13 @@ function rigGeo(geo){
       d.uv.up={uv:[n.uv[0],r(at)],uv_size:[n.uv_size[0],r(px)]};
       if(c===main)joint=d.uv.up;
       up.push(t);low.push(d)}
+    if(torso){b.cubes=low;bones.push({name:"Bodysea",cubes:up});continue}
     if(!low.length)continue;
     if(joint&&$("smooth").checked){const[wx,,dz]=main.size,p=[cx,cut,cz];
       joinRing(p,dz/2-.03,wx-.06,"x",joint,low);joinRing(p,wx/2-.03,dz-.06,"z",joint,low)}
     b.cubes=up;bones.push({name:{leftArm:"La",rightArm:"Ra",leftLeg:"Ll",rightLeg:"Rl"}[b.name],parent:b.name,pivot:[cx,cut,cz],cubes:low});
   }
-  return geo;
+  return stdSkeleton(geo);
 }
 // ท่าเดินศอก/เข่า: ค่าคีย์เฟรมเดียวกับท่า walk ของ Mochi แปลงเป็น molang ตามจังหวะเดินของเกม
 function rigAnim(bones){
@@ -1587,7 +1600,33 @@ function rigAnim(bones){
   for(const b of bones)if(K[b.name])o[b.name]={rotation:["("+K[b.name]+") * "+sp,0,0]};
   return o;
 }
-const geoFor=(id,sl)=>mode==="bb"?bbBake(id,sl).geo:mode==="full"&&$("rig").checked?rigGeo(mkGeo(id,partsFor(sl))):mkGeo(id,partsFor(sl));
+// ข้อต่อสำหรับโหมด .bbmodel: ตัดคิวบ์ลำตัว/แขน/ขาที่คร่อมรอยงอ (รวมคิวบ์หน้าอก เอว กล้าม)
+function rigBaked(src){
+  const geo=JSON.parse(JSON.stringify(src)),bones=geo["minecraft:geometry"][0].bones,r=v=>Math.round(v*1000)/1000;
+  const LOW={body:["Bodysea",18],leftArm:["La",18],rightArm:["Ra",18],leftLeg:["Ll",6],rightLeg:["Rl",6]};
+  const midY=cs=>cs.reduce((s,c)=>s+c.origin[1]+c.size[1]/2,0)/cs.length;
+  for(const b of bones){const m=LOW[b.parent];if(!m||!b.cubes||!b.cubes.length)continue;
+    const up=midY(b.cubes)>=m[1];
+    if(b.parent==="body")b.parent=up?"Bodysea":"Body";else if(!up)b.parent=m[0]}
+  for(const b of bones.slice()){
+    const m=LOW[b.name];if(!m)continue;
+    const[child,cut]=m,up=[],low=[];
+    for(const c of b.cubes||[]){
+      const y0=c.origin[1],h=c.size[1],y1=y0+h;
+      if(y1<=cut){low.push(c);continue}if(y0>=cut){up.push(c);continue}
+      if((c.rotation&&c.rotation.some(v=>v))||!c.uv||Array.isArray(c.uv)){(y0+h/2>=cut?up:low).push(c);continue}
+      const f=(y1-cut)/h,a=JSON.parse(JSON.stringify(c)),d=JSON.parse(JSON.stringify(c));
+      a.origin[1]=cut;a.size[1]=r(y1-cut);d.size[1]=r(cut-y0);
+      for(const k of["north","south","east","west"]){if(!c.uv[k])continue;const v=c.uv[k].uv[1],vh=c.uv[k].uv_size[1];
+        a.uv[k].uv_size[1]=r(vh*f);d.uv[k].uv[1]=r(v+vh*f);d.uv[k].uv_size[1]=r(vh*(1-f))}
+      up.push(a);low.push(d)}
+    const torso=b.name==="body";
+    b.cubes=torso?low:up;
+    bones.push({name:child,parent:b.name,cubes:torso?up:low});
+  }
+  return stdSkeleton(geo);
+}
+const geoFor=(id,sl)=>mode==="bb"?($("a_joint").checked?rigBaked(bbBake(id,sl).geo):bbBake(id,sl).geo):mode==="full"&&$("a_joint").checked?rigGeo(mkGeo(id,partsFor(sl))):mkGeo(id,partsFor(sl));
 
 /* ---------- texture + preview ---------- */
 function looksLikeSkin(im){
@@ -1613,7 +1652,7 @@ function build(keepJ){
     if(miss.length)warn="สกินนี้ไม่มีลายในส่วน "+miss.map(s=>SL[s].n).join(", ")+" (โปร่งใสทั้งส่วน) เลยมองไม่เห็น ใช้สกินที่มีลายทั้งตัว หรือใช้โหมด 'หัวจากสกิน'"}
   const cvs=$("cv"),sc=384/Math.max(tex.width,tex.height);cvs.width=Math.round(tex.width*sc);cvs.height=Math.round(tex.height*sc);
   const p=cvs.getContext("2d");p.imageSmoothingEnabled=false;p.drawImage(tex,0,0,cvs.width,cvs.height);
-  try{const sl=slots(),g=baked?baked.geo:(m=>mode==="full"&&$("rig").checked?rigGeo(m):m)(mkGeo("g",[].concat(...(sl.length>1?["head","chest","legs"]:sl).map(partsFor))));tex.toBlob(bl=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(bl);try{renderGeo(g,blobUrl)}catch(er){$("msg").textContent="แสดงตัวอย่างไม่ได้: "+er.message}})}catch(er){$("msg").textContent="ผิดพลาด: "+er.message;return}
+  try{const sl=slots(),g=baked?($("a_joint").checked?rigBaked(baked.geo):baked.geo):(m=>mode==="full"&&$("a_joint").checked?rigGeo(m):m)(mkGeo("g",[].concat(...(sl.length>1?["head","chest","legs"]:sl).map(partsFor))));tex.toBlob(bl=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(bl);try{renderGeo(g,blobUrl)}catch(er){$("msg").textContent="แสดงตัวอย่างไม่ได้: "+er.message}})}catch(er){$("msg").textContent="ผิดพลาด: "+er.message;return}
   drawIcons();$("dl").disabled=false;$("msg").textContent=(note?"ℹ️ "+note+" · ":"")+(warn?"⚠️ "+warn+" · ":"")+`พร้อมสร้าง · เท็กซ์เจอร์ ${tex.width}×${tex.height}px`;note="";if(mode==="bb"){$("chk").hidden=false;$("jt").hidden=false;inspect();if(!keepJ)renderJoints()}
 }
 let blobUrl=null,rx=-12,ry=-25;const spin=()=>$("cube").style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
@@ -1966,7 +2005,7 @@ $("dl").onclick=async()=>{
       if(hb.length)rp.file("animations/"+sl+".animation.json",JSON.stringify({format_version:"1.8.0",animations:{[an]:{loop:true,bones:Object.fromEntries(hb.map(b=>[b.name,{rotation:["-query.target_x_rotation",0,0]}]))}}},null,2));
       const bba=mode==="bb"?bbAnims(ns+"_"+sl,JSON.parse(await rp.file("models/entity/"+sl+".geo.json").async("string"))["minecraft:geometry"][0].bones):{},am=hb.length?{hair:an}:{};
       Object.keys(bba).forEach((k,i)=>am["bb"+i]=k);
-      const jb=mode==="full"?rigAnim(JSON.parse(await rp.file("models/entity/"+sl+".geo.json").async("string"))["minecraft:geometry"][0].bones):{};
+      const jb=$("a_joint").checked?rigAnim(JSON.parse(await rp.file("models/entity/"+sl+".geo.json").async("string"))["minecraft:geometry"][0].bones):{};
       if(Object.keys(jb).length){const id="animation."+ns+"."+sl+"_joint";am.joint=id;rp.file("animations/"+sl+".joint.animation.json",JSON.stringify({format_version:"1.8.0",animations:{[id]:{loop:true,bones:jb}}},null,2))}const run=Object.keys(am);
       if(Object.keys(bba).length)rp.file("animations/"+sl+".bb.animation.json",JSON.stringify({format_version:"1.8.0",animations:bba},null,2));
       rp.file("attachables/"+sl+".json",JSON.stringify({format_version:"1.10.0","minecraft:attachable":{description:{identifier:full,materials:{default:"armor",enchanted:"armor_enchanted"},textures:{default:"textures/attachable/"+tkey,enchanted:"textures/misc/enchanted_item_glint"},geometry:{default:geo},scripts:{parent_setup:{head:"variable.helmet_layer_visible = 0.0;",chest:"variable.chest_layer_visible = 0.0;",legs:"variable.leg_layer_visible = 0.0;",feet:"variable.boot_layer_visible = 0.0;"}[sl]},render_controllers:["controller.render.armor"],...(run.length?{animations:am}:{})}}},(k,v)=>k==="scripts"&&run.length?{...v,animate:run}:v,2));
