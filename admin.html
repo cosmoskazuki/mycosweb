@@ -55,14 +55,20 @@ async function show(blob){const F=await files(blob),names=Object.keys(F),geo={},
  for(const id of ids){const g=geo[id],tw=g.description.texture_width||64,th=g.description.texture_height||64,path=names.find(n=>tex[id]&&n.endsWith(tex[id]+".png"))||names.find(n=>/textures\/.*(model|entity|attach).*\.png$/i.test(n));
   let mat=new THREE.MeshNormalMaterial();
   if(path){const img=new Image();img.src=URL.createObjectURL(await F[path].async("blob"));await img.decode();const t=new THREE.Texture(img);t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;mat=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.05,side:THREE.DoubleSide})}
-  for(const bone of g.bones||[])for(const c of bone.cubes||[]){const[w,h,d]=c.size,[x,y,z]=c.origin,i=c.inflate||0,box=new THREE.BoxGeometry(w+2*i,h+2*i,d+2*i),uv=box.attributes.uv;
+  const BM=Object.fromEntries((g.bones||[]).map(b=>[b.name,b]));
+  for(const bone of g.bones||[])for(const c of bone.cubes||[]){const[w,h,d]=c.size,[x,y,z]=c.origin,i=c.inflate??bone.inflate??0,box=new THREE.BoxGeometry(w+2*i,h+2*i,d+2*i),uv=box.attributes.uv;
    const[u,v]=Array.isArray(c.uv)?c.uv:[0,0];
    const bx={east:[u,v+d,d,h],west:[u+d+w,v+d,d,h],up:[u+d,v,w,d],down:[u+d+w,v,w,d],north:[u+d,v+d,w,h],south:[u+2*d+w,v+d,w,h]};
    ["east","west","up","down","south","north"].forEach((f,k)=>{const q=Array.isArray(c.uv)?bx[f]:c.uv?.[f]?[...c.uv[f].uv,...c.uv[f].uv_size]:[0,0,0,0];
     const[a,b,s,t]=q,L=a/tw,Rr=(a+s)/tw,T=1-b/th,B=1-(b+t)/th;[[L,T],[Rr,T],[L,B],[Rr,B]].forEach((p,n)=>uv.setXY(k*4+n,...p))});
-   const rot=c.rotation||bone.rotation||[0,0,0],pv=(c.rotation?c.pivot:bone.pivot)||[0,0,0],o=new THREE.Group(),mesh=new THREE.Mesh(box,mat);
-   o.position.set(-pv[0],pv[1],pv[2]);o.rotation.set(-rot[0]*Math.PI/180,-rot[1]*Math.PI/180,rot[2]*Math.PI/180,"ZYX");
-   mesh.position.set(-(x+w/2)+pv[0],y+h/2-pv[1],z+d/2-pv[2]);o.add(mesh);root.add(o)}}
+   const mesh=new THREE.Mesh(box,mat);mesh.position.set(-(x+w/2),y+h/2,z+d/2);
+   /* หมุนที่ cube ก่อน แล้วไล่ตาม bone แม่ทุกชั้น */
+   const turn=(pv=[0,0,0],r)=>{if(!r||!r.some(v=>v))return;const D=Math.PI/180;
+    mesh.applyMatrix4(new THREE.Matrix4().makeTranslation(-pv[0],pv[1],pv[2])
+     .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-r[0]*D,-r[1]*D,r[2]*D,"ZYX")))
+     .multiply(new THREE.Matrix4().makeTranslation(pv[0],-pv[1],-pv[2])))};
+   turn(c.pivot,c.rotation);for(let p=bone,n=0;p&&n<40;p=BM[p.parent],n++)turn(p.pivot,p.rotation);
+   root.add(mesh)}}
  const bb=new THREE.Box3().setFromObject(root),c=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3()).length();
  root.children.forEach(o=>o.position.sub(c));cam.position.set(0,0,-size*1.8);cam.lookAt(0,0,0);draw()}
 const draw=()=>R&&R.render(scene,cam);

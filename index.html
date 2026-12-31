@@ -523,7 +523,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 "></iframe></div>
 <div id="t5" hidden><div class="c"><h2>รวมหลายสกินเป็น addon เดียว</h2>
 <p>เลือก .bbmodel / .mcaddon / .mcpack ได้หลายไฟล์ แต่ละสกินจะเป็นไอเท็มแยกกันใน addon เดียว</p>
-<input type="file" id="ms_files" multiple accept=".bbmodel,.mcaddon,.mcpack,.zip">
+<input type="file" id="ms_files" multiple>
 <div id="ms_list"></div>
 <p>ชื่อ addon <input id="ms_name" value="My Skin Pack" maxlength="60"></p>
 <p>ปก addon (ไม่บังคับ) <input type="file" id="ms_cover" accept="image/*"><br><img id="ms_cover_v" hidden alt="ตัวอย่างปก" style="width:128px;height:128px;object-fit:cover;border-radius:8px"></p>
@@ -536,7 +536,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 </div>
 <div id="t4" hidden><div class="c"><h2>รวม .bbmodel หลายไฟล์</h2>
 <p>เลือกพร้อมกัน 2 ไฟล์ขึ้นไป แต่ละโมเดลจะอยู่ในกลุ่มของตัวเอง ใช้ Texture ของตัวเอง และวางที่ตำแหน่งเดิม</p>
-<input type="file" id="mg_files" multiple accept=".bbmodel,.json">
+<input type="file" id="mg_files" multiple>
 <div id="mg_pvw" hidden><p>ตัวอย่าง 3D หลังรวม (ลากเพื่อหมุน)</p><canvas id="mg_cv" width="360" height="360" style="width:100%;max-width:360px;touch-action:none;cursor:grab"></canvas></div>
 <p><button type="button" id="mg_go">รวมและดาวน์โหลด</button></p><div id="mg_msg" role="status"></div>
 <h2>สร้าง addon จากโมเดลที่รวม</h2>
@@ -548,7 +548,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 </div></div>
 <style>#t3 input[type=checkbox]{width:auto;margin:0 8px 0 0;vertical-align:middle}#t3 label{display:inline}</style>
 <div id="t3" hidden><div class="c"><h2>สร้างแอดออนอาวุธ</h2>
-<p>โมเดล .bbmodel <input type="file" id="wp_file" accept=".bbmodel,.json"></p>
+<p>โมเดล .bbmodel <input type="file" id="wp_file"></p>
 <p>ชื่ออาวุธ <input id="wp_name" value="My Sword"> ดาเมจ <input type="number" id="wp_dmg" value="8" min="0" max="1000" style="width:6em"></p>
 <p><label><input type="checkbox" id="wp_hit"> ตีแล้วติดสถานะ</label> <div style="display:flex;flex-wrap:wrap;gap:10px 18px"><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="poison" checked>พิษ</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="fire">ไฟ</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="slowness">ช้า</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="blindness">ตาบอด</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="weakness">อ่อนแอ</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="wither">วิเธอร์</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="levitation">ลอยตัว</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="nausea">คลื่นไส้</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="hunger">หิว</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="mining_fatigue">ขุดช้า</label><label style="white-space:nowrap"><input type="checkbox" name="wp_statuses" value="darkness">ความมืด</label></div> <input type="number" id="wp_sec" value="5" min="1" max="60" style="width:5em"> วินาที</p>
 <p><label><input type="checkbox" id="wp_fx" checked> ตีแล้วมีพาร์ติเคิลและเสียง</label></p>
@@ -566,7 +566,7 @@ $(&quot;ai_go&quot;).onclick=async()=&gt;{const text=$(&quot;ai_text&quot;).valu
 <div id="t2" hidden style="display:grid;gap:14px">
 <div class="c">
 <h2>① เลือกไฟล์ PNG</h2>
-<input type="file" id="x_file" multiple accept=".png,.webp,.jpg,.jpeg,.bbmodel,.json,image/*">
+<input type="file" id="x_file" multiple>
 <p id="x_info" class="note" style="white-space:pre-line"></p>
 </div>
 <div class="c">
@@ -1044,7 +1044,7 @@ const shown=sl=>disp==="auto"||slots().length>1?sl:disp;
 function setUI(){
   $("smw").hidden=mode!=="full";
   $("mix").hidden=mode==="bb";
-  $("tplw").hidden=mode!=="bb"||!bb;$("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;$("file").accept=mode==="bb"?".bbmodel,.json,image/*":"image/*";
+  $("tplw").hidden=mode!=="bb"||!bb;$("hint").textContent=HINT[mode];$("chk").hidden=$("jt").hidden=mode!=="bb"||!bb;if(mode==="bb")$("file").removeAttribute("accept");else $("file").accept="image/*";
   $("hatw").hidden=mode==="all"||mode==="bb";$("slimw").hidden=$("allw").hidden=mode!=="full";
   $("drw").hidden=mode==="full"||mode==="bb"||shown(slot)!=="head"||$("allsl").checked;
   const a=$("allsl").checked&&mode==="full";
@@ -3209,7 +3209,7 @@ function inspect(m){m=m||{};
   const summary=Object.fromEntries(C.map(c=>[c,["FAIL","WARNING","NOT TESTED"].find(s=>F.some(f=>f.cat===c&&f.status===s))||(n[c]?"PASS":"NOT TESTED")]));summary["Blockbench จริง"]="NOT TESTED";
   return{summary,checked:n,findings:F,elements:list}}
 window.UVCheck={run,compare,html,data,raster,order,inspect};
-const cmp=document.createElement("details");cmp.id="uvcmp";cmp.innerHTML='<summary>เทียบ PNG กับ BBMODEL</summary><label>BBMODEL <input type="file" id="cm_bb" accept=".bbmodel,.json"></label><label>PNG (เลือกได้หลายไฟล์) <input type="file" id="cm_png" accept=".png" multiple></label><button type="button" id="cm_go">เปรียบเทียบ</button><div id="cm_out" style="overflow-wrap:anywhere"></div>';$("file").after(cmp);
+const cmp=document.createElement("details");cmp.id="uvcmp";cmp.innerHTML='<summary>เทียบ PNG กับ BBMODEL</summary><label>BBMODEL <input type="file" id="cm_bb"></label><label>PNG (เลือกได้หลายไฟล์) <input type="file" id="cm_png" accept=".png" multiple></label><button type="button" id="cm_go">เปรียบเทียบ</button><div id="cm_out" style="overflow-wrap:anywhere"></div>';$("file").after(cmp);
 let cseq=0;$("cm_go").onclick=async()=>{const o=$("cm_out"),f=$("cm_bb").files[0],p=[...$("cm_png").files],n=++cseq;if(!f||!p.length){o.textContent="เลือก BBMODEL และ PNG ก่อน";return}o.textContent="กำลังเทียบ ...";
   try{const c=await compare(f,p);if(n!==cseq)return;const img=(t,src)=>src?'<figure style="display:inline-block;margin:4px;width:30%"><img src="'+src+'" style="width:100%;image-rendering:pixelated;background:#777"><figcaption>'+t+"</figcaption></figure>":"";
     o.innerHTML=c.textures.map(r=>"<h3>"+esc(r.texture)+": "+r.status+"</h3><p>"+esc(r.note)+(r.map?"<br>PNG "+esc(r.sizePng)+" · BBMODEL "+esc(r.sizeModel)+"<br>ตรง "+r.same+" · ต่าง "+r.different+" พิกเซล (Alpha ต่าง "+r.alphaDifferent+" · RGB ใต้ส่วนใส "+r.hiddenRgbOnly+")"+(r.faces.length?"<br>หน้าที่ได้รับผล: "+esc(r.faces.join(", ")):""):"")+"<div>"+img("PNG",r.original)+img("BBMODEL",r.embedded)+img("Difference",r.map)+"</div>").join("")
@@ -3910,7 +3910,7 @@ async function readAddon(file){const issues=[],views=[];let z;try{z=await JSZip.
 for(const[id,read]of[["ms_files",readAddon],["sp_files",readSkin]]){const input=document.getElementById(id);if(!input)continue;
  const box=document.createElement("div");(input.closest("label")||input).after(box);let run=0;
  input.addEventListener("change",async()=>{const me=++run,files=[...input.files];box.textContent=files.length?"กำลังตรวจ…":"";const rows=[],seen=new Set();
-  for(const f of files){let r;try{const h=await hash(f);r=seen.has(h)?{issues:["ไฟล์ซ้ำกับอันก่อนหน้า"],drop:true,views:[]}:await read(f);seen.add(h)}catch(e){r={issues:["ตรวจไม่ได้: "+e.message],views:[]}}rows.push({f,...r})}
+  for(const f of files){let r;try{const h=await hash(f);r=seen.has(h)?{issues:["ไฟล์ซ้ำกับอันก่อนหน้า"],drop:true,views:[]}:id==="ms_files"&&/\.(bbmodel|json)$/i.test(f.name)?{issues:[],views:[]}:await read(f);seen.add(h)}catch(e){r={issues:["ตรวจไม่ได้: "+e.message],views:[]}}rows.push({f,...r})}
   if(me!==run)return;/* สกินขนาดใหญ่เกินจะไม่ขึ้นในเกม: ย่อให้เลยตอนเลือกไฟล์ */
   if(id==="sp_files"&&rows.some(r=>r.fix)){const dt=new DataTransfer();const names=[];for(const r of rows){if(r.fix){dt.items.add(await r.fix());names.push(r.f.name)}else dt.items.add(r.f)}
    input.dataset.fixed=names.join(", ");input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}));return}
