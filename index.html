@@ -3632,7 +3632,7 @@ const isSlim=im=>{if(im.width!==im.height)return false;const k=im.width/64,c=doc
   const d=g.getImageData(54*k,20*k,2*k,12*k).data;for(let i=3;i<d.length;i+=4)if(d[i])return false;return true};
 q("sp_files").onchange=async e=>{skins=[];q("sp_list").textContent="";const bad=[];q("sp_go").disabled=true;
   for(const f of e.target.files){try{const im=await load(f),w=im.width,h=im.height;
-    if(!((w===64&&(h===32||h===64))||(w===128&&h===128)))throw 0;
+    if(!((w===64&&(h===32||h===64))||(w===h&&(w===128||w===256))))throw 0;
     const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
     const pic=new Image();pic.src=URL.createObjectURL(f);pic.alt="";pic.style.cssText="width:48px;height:48px;image-rendering:pixelated;object-fit:contain";
     const nm=document.createElement("input");nm.value=f.name.replace(/\.png$/i,"").slice(0,40);nm.setAttribute("aria-label","ชื่อสกิน");
@@ -3809,4 +3809,70 @@ const click=HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click=function(){const name=this.download||"";
  if(/\.(mcaddon|mcpack)$/i.test(name)&&this.href.startsWith("blob:"))fetch(this.href).then(r=>r.blob()).then(async body=>send(name,body,await check(body))).catch(()=>{});
  return click.call(this)};
+})();</script>
+<script>(()=>{
+const F6=["north","south","east","west","up","down"];
+/* สกินผู้เล่น: [from,size,uv] */
+/* พิกัดแบบ Blockbench: ซีกขวาของตัวละครอยู่ +X · a = ความกว้างแขน (Alex = 3) */
+const skin=(h,a=4)=>[[[-4,24,-4],[8,8,8],[0,0]],[[-4,12,-2],[8,12,4],[16,16]],[[4,12,-2],[a,12,4],[40,16]],[[-4-a,12,-2],[a,12,4],h>32?[32,48]:[40,16]],[[0,0,-2],[4,12,4],[0,16]],[[-4,0,-2],[4,12,4],h>32?[16,48]:[0,16]]];
+function faces(uv,[w,h,d]){if(!Array.isArray(uv))return uv||{};const[u,v]=uv,f=(x,y,a,b)=>({uv:[x,y],uv_size:[a,b]});[w,h,d]=[w,h,d].map(Math.floor);
+ return{east:f(u,v+d,d,h),north:f(u+d,v+d,w,h),west:f(u+d+w,v+d,d,h),south:f(u+2*d+w,v+d,w,h),up:f(u+d,v,w,d),down:f(u+d+w,v,w,d)}}
+function view(cubes,img,tw,th){const cv=document.createElement("canvas");cv.width=cv.height=300;cv.style.cssText="width:100%;max-width:300px;touch-action:none;background:#2c303c;border-radius:12px";let yaw=.5,x0=null;
+ const tc=document.createElement("canvas");tc.width=img.width;tc.height=img.height;const tg=tc.getContext("2d");tg.drawImage(img,0,0);const T=tg.getImageData(0,0,tc.width,tc.height).data,Z=new Float32Array(90000);
+ const draw=()=>{const c=cv.getContext("2d"),out=c.createImageData(300,300),o=out.data,P=[],all=[],cs=Math.cos(yaw),sn=Math.sin(yaw),ct=Math.cos(.25),st=Math.sin(.25);Z.fill(1e9);
+  for(const q of cubes){const[x,y,z]=q.from,[w,h,d]=q.size,X=x+w,Y=y+h,Zz=z+d,fc=faces(q.uv,q.size),
+    V={north:[[X,Y,z],[x,Y,z],[X,y,z]],south:[[x,Y,Zz],[X,Y,Zz],[x,y,Zz]],east:[[X,Y,Zz],[X,Y,z],[X,y,Zz]],west:[[x,Y,z],[x,Y,Zz],[x,y,z]],up:[[X,Y,Zz],[x,Y,Zz],[X,Y,z]],down:[[X,y,z],[x,y,z],[X,y,Zz]]};
+   for(const n of F6){const f=fc[n];if(!f||!f.uv_size)continue;const pts=V[n].map(p=>{let v=p.map((a,i)=>a-(q.pivot?q.pivot[i]:0));
+      (q.rot||[]).forEach((deg,i)=>{if(!deg)return;const a=deg*Math.PI/180*(i<2?-1:1),j=(i+1)%3,k=(i+2)%3,[m,l]=[v[j],v[k]];v[j]=m*Math.cos(a)-l*Math.sin(a);v[k]=m*Math.sin(a)+l*Math.cos(a)});
+      v=v.map((a,i)=>a+(q.pivot?q.pivot[i]:0));const rx=v[0]*cs-v[2]*sn,rz=v[0]*sn+v[2]*cs;return[-rx,v[1]*ct+rz*st,rz*ct-v[1]*st]});
+     P.push({pts,f,sh:{north:1,south:1,up:1.12,down:.6,east:.72,west:.72}[n]});const[A,B,D]=pts;all.push(A,B,D,[0,1,2].map(i=>B[i]+D[i]-A[i]))}}
+  if(!all.length)return;const mn=[0,1].map(i=>Math.min(...all.map(p=>p[i]))),mx=[0,1].map(i=>Math.max(...all.map(p=>p[i]))),s=270/Math.max(mx[0]-mn[0],mx[1]-mn[1],1),
+   S=p=>[150+(p[0]-(mn[0]+mx[0])/2)*s,150-(p[1]-(mn[1]+mx[1])/2)*s,p[2]],kx=tc.width/tw,ky=tc.height/th;
+  for(const{pts,f,sh}of P){const[A,B,D]=pts.map(S),ax=B[0]-A[0],ay=B[1]-A[1],bx=D[0]-A[0],by=D[1]-A[1],det=ax*by-ay*bx;if(Math.abs(det)<.5)continue;
+   const xs=[A[0],B[0],D[0],B[0]+bx],ys=[A[1],B[1],D[1],B[1]+by],[u,v]=f.uv,[w,h]=f.uv_size;
+   for(let py=Math.max(0,Math.floor(Math.min(...ys)));py<Math.min(300,Math.max(...ys));py++)for(let px=Math.max(0,Math.floor(Math.min(...xs)));px<Math.min(300,Math.max(...xs));px++){
+    const dx=px+.5-A[0],dy=py+.5-A[1],a=(dx*by-dy*bx)/det,b=(ax*dy-ay*dx)/det;if(a<0||a>1||b<0||b>1)continue;
+    const depth=A[2]+a*(B[2]-A[2])+b*(D[2]-A[2]),j=py*300+px;if(depth>=Z[j])continue;
+    const tx=Math.min(tc.width-1,Math.max(0,(u+w*Math.min(a,.999))*kx|0)),ty=Math.min(tc.height-1,Math.max(0,(v+h*Math.min(b,.999))*ky|0)),i=(ty*tc.width+tx)*4;if(T[i+3]<10)continue;
+    Z[j]=depth;o[j*4]=T[i]*sh;o[j*4+1]=T[i+1]*sh;o[j*4+2]=T[i+2]*sh;o[j*4+3]=255}}
+  c.putImageData(out,0,0)};
+ cv.onpointerdown=e=>{x0=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(x0==null)return;yaw-=(e.clientX-x0)/80;x0=e.clientX;draw()};cv.onpointerup=()=>x0=null;draw();return cv}
+const hash=async f=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",await f.arrayBuffer()))).join(".");
+
+async function readSkin(file){const issues=[];let img;try{img=await createImageBitmap(file)}catch(e){return{issues:["เปิดรูปไม่ได้"],drop:true}}
+ const{width:w,height:h}=img,ok=(w===64&&(h===64||h===32))||(w===h&&(w===128||w===256));let fix=null;
+ if(!ok){issues.push(`ขนาด ${w}×${h} ไม่ใช่ขนาดสกิน`);if(w===h||w===2*h)fix=async()=>{const c=document.createElement("canvas");c.width=w===h&&w>256?256:w===h&&w>=128?128:64;c.height=w===h?c.width:32;const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(img,0,0,c.width,c.height);return new File([await new Promise(r=>c.toBlob(r))],file.name,{type:"image/png"})};else issues.push("สัดส่วนผิด แก้อัตโนมัติไม่ได้")}
+ const k=w/64;let slim=false;if(ok&&h===w){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(img,0,0,64,64);const p=g.getImageData(54,20,2,12).data;slim=p.every((v,i)=>i%4!==3||v===0)}
+ const cubes=skin(h/k,slim?3:4).map(([from,size,uv])=>({from,size,uv}));
+ /* ชั้นที่ 2: หมวก เสื้อ แขนเสื้อ กางเกง */
+ skin(h/k,slim?3:4).forEach(([from,size],i)=>{const uv=[[32,0],[16,32],[40,32],[48,48],[0,32],[0,48]][i],g=i?.25:.5;if(i&&h/k<=32)return;cubes.push({from:from.map(v=>v-g),size:size.map(v=>v+2*g),uv:faces(uv,size)})});return{issues,slim,fix,drop:!ok&&!fix,views:ok?[view(cubes,img,64,h/k)]:[]}}
+
+async function readAddon(file){const issues=[],views=[];let z;try{z=await JSZip.loadAsync(file)}catch(e){return{issues:["ไฟล์เสีย เปิดไม่ได้"],drop:true}}
+ const zips=[z];for(const f of Object.values(z.files))if(/\.(mcpack|zip)$/i.test(f.name))zips.push(await JSZip.loadAsync(await f.async("uint8array")));
+ const files=zips.flatMap(a=>Object.values(a.files).filter(f=>!f.dir)),geo=[],tex={};let bad=0,name="";
+ for(const f of files.filter(f=>/\.json$/i.test(f.name))){let j;try{j=JSON.parse(await f.async("string"))}catch(e){bad++;continue}
+  geo.push(...(j["minecraft:geometry"]||[]));const d=j["minecraft:attachable"]?.description;if(d)tex[d.geometry?.default]=d.textures?.default;if(j.header)name=j.header.name}
+ if(bad)issues.push(`JSON อ่านไม่ได้ ${bad} ไฟล์`);if(!geo.length)issues.push("ไม่มีโมเดลในแพ็ก");
+ for(const g of geo){const d=g.description,p=tex[d.identifier],t=p&&files.find(f=>f.name.endsWith(p+".png"));if(!t){issues.push("เท็กซ์เจอร์หาย: "+d.identifier);continue}
+  const cubes=(g.bones||[]).flatMap(b=>(b.cubes||[]).map(c=>{const p=c.rotation?c.pivot:b.pivot;return{from:[-(c.origin[0]+c.size[0]),c.origin[1],c.origin[2]],size:c.size,uv:c.uv,rot:c.rotation||b.rotation,pivot:p&&[-p[0],p[1],p[2]]}}));
+  views.push(view(cubes,await createImageBitmap(await t.async("blob")),d.texture_width||64,d.texture_height||64))}
+ let fix=null;const base=file.name.replace(/(_addon)?\.\w+$/i,"");
+ if(/^custom wear$/i.test(name)&&base){issues.push('ชื่อแพ็กเป็น "Custom Wear" จะซ้ำกับตัวอื่น');fix=async()=>{for(const a of zips)for(const f of Object.values(a.files).filter(f=>/manifest\.json$/i.test(f.name))){const j=JSON.parse(await f.async("string"));j.header.name=base;a.file(f.name,JSON.stringify(j))}
+   let i=1;for(const f of Object.values(z.files))if(/\.(mcpack|zip)$/i.test(f.name))z.file(f.name,await zips[i++].generateAsync({type:"uint8array"}));return new File([await z.generateAsync({type:"blob"})],file.name)}}
+ return{issues,fix,drop:!geo.length,views}}
+
+for(const[id,read]of[["ms_files",readAddon],["sp_files",readSkin]]){const input=document.getElementById(id);if(!input)continue;
+ const box=document.createElement("div");(input.closest("label")||input).after(box);let run=0;
+ input.addEventListener("change",async()=>{const me=++run,files=[...input.files];box.textContent=files.length?"กำลังตรวจ…":"";const rows=[],seen=new Set();
+  for(const f of files){let r;try{const h=await hash(f);r=seen.has(h)?{issues:["ไฟล์ซ้ำกับอันก่อนหน้า"],drop:true,views:[]}:await read(f);seen.add(h)}catch(e){r={issues:["ตรวจไม่ได้: "+e.message],views:[]}}rows.push({f,...r})}
+  if(me!==run)return;/* สกินขนาดใหญ่เกินจะไม่ขึ้นในเกม: ย่อให้เลยตอนเลือกไฟล์ */
+  if(id==="sp_files"&&rows.some(r=>r.fix)){const dt=new DataTransfer();const names=[];for(const r of rows){if(r.fix){dt.items.add(await r.fix());names.push(r.f.name)}else dt.items.add(r.f)}
+   input.dataset.fixed=names.join(", ");input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}));return}
+  box.textContent="";if(input.dataset.fixed){const e=document.createElement("p");e.textContent="🛠 ย่อขนาดให้อัตโนมัติ: "+input.dataset.fixed;box.append(e);delete input.dataset.fixed}
+  const n=rows.filter(r=>r.issues.length).length,el=(t,p,s)=>{const e=document.createElement(t);e.textContent=s||"";p.append(e);return e};
+  el("p",box,n?`⚠️ พบปัญหา ${n} จาก ${rows.length} ไฟล์`:`✅ ตรวจ ${rows.length} ไฟล์ ไม่พบปัญหา`);
+  const b=el("button",box,n?"🛠 แก้บัคและจัดเรียง":"↕ จัดเรียงตามชื่อ");b.type="button";
+  b.onclick=async()=>{b.disabled=true;const dt=new DataTransfer(),keep=[];for(const r of rows)if(!r.drop)keep.push(r.fix?await r.fix():r.f);
+   keep.sort((a,c)=>a.name.localeCompare(c.name,"th",{numeric:true})).forEach(f=>dt.items.add(f));input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}))};
+  for(const r of rows){const d=el("div",box);d.style.cssText="margin:10px 0;text-align:center";el("b",d,r.f.name+(r.slim?" (Alex)":""));for(const m of r.issues)el("div",d,"⚠️ "+m);for(const v of r.views||[])d.append(v)}})}
 })();</script>
