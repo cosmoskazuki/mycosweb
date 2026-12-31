@@ -1575,15 +1575,15 @@ function rigGeo(geo){
     if(!low.length)continue;
     if(joint&&$("smooth").checked){const[wx,,dz]=main.size,p=[cx,cut,cz];
       joinRing(p,dz/2-.03,wx-.06,"x",joint,low);joinRing(p,wx/2-.03,dz-.06,"z",joint,low)}
-    b.cubes=up;bones.push({name:b.name+"Lower",parent:b.name,pivot:[cx,cut,cz],cubes:low});
+    b.cubes=up;bones.push({name:{leftArm:"La",rightArm:"Ra",leftLeg:"Ll",rightLeg:"Rl"}[b.name],parent:b.name,pivot:[cx,cut,cz],cubes:low});
   }
   return geo;
 }
 // ท่าเดินศอก/เข่า: ค่าคีย์เฟรมเดียวกับท่า walk ของ Mochi แปลงเป็น molang ตามจังหวะเดินของเกม
 function rigAnim(bones){
   const sp="math.min(query.modified_move_speed, 1.0)",a="query.modified_distance_moved * 38.17",c="math.cos("+a+")",c2="math.cos("+a+" * 2.0)",o={};
-  const K={rightLegLower:"17.5 - 17.5 * "+c,leftLegLower:"17.5 + 17.5 * "+c,
-    rightArmLower:"-13.75 + 2.5 * "+c+" - 3.75 * "+c2,leftArmLower:"-13.75 - 2.5 * "+c+" - 3.75 * "+c2};
+  const K={Rl:"17.5 - 17.5 * "+c,Ll:"17.5 + 17.5 * "+c,
+    Ra:"-13.75 + 2.5 * "+c+" - 3.75 * "+c2,La:"-13.75 - 2.5 * "+c+" - 3.75 * "+c2};
   for(const b of bones)if(K[b.name])o[b.name]={rotation:["("+K[b.name]+") * "+sp,0,0]};
   return o;
 }
