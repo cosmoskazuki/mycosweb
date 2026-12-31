@@ -3719,7 +3719,7 @@ for(const id of list){const el=document.getElementById(id);if(!el)continue;
  addEventListener("pointerup",end,true);addEventListener("pointercancel",end,true);
 }})();
 </script>
-<button id="edopen" type="button" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50">🎨 ปรับแต่ง</button>
+<button id="edopen" type="button" style="width:100%;margin:0 0 8px">🎨 ปรับแต่ง</button>
 <div id="ed" hidden style="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 24px">
 <div style="max-width:520px;margin:auto;display:grid;gap:8px">
 <div id="ed_top"></div><canvas id="ed_cv" width="360" height="360" style="width:100%;touch-action:none;border:1px solid var(--bd);image-rendering:pixelated"></canvas>
@@ -3800,6 +3800,7 @@ chips(lbox,[["both","หลัก+เสริม"],["in","tex หลัก"],["
 const top=$("ed_top");btn(top,"✕ ปิด",()=>$("ed").hidden=true);btn(top,"＋ cube",addCube);btn(top,"⤺ ย้อน",undo);btn(top,"ซูม −",()=>zoom(1/1.3));btn(top,"ซูม +",()=>zoom(1.3));
 btn(top,"✔ ใช้โมเดลนี้",async()=>{try{await edSet(out());$("ed").hidden=true}catch(e){say("ส่งกลับไม่ได้: "+e.message)}});
 btn(top,"⬇ .bbmodel",async()=>{try{const d=await window.claude.use("downloads");await d.save({filename:(m.name||"model")+".bbmodel",data:new Blob([JSON.stringify(out())],{type:"application/json"})})}catch(e){say("บันทึกไม่ได้: "+e.message)}});
+document.getElementById("t6").prepend(document.getElementById("edopen"));
 $("edopen").onclick=open;
 })();</script>
 
