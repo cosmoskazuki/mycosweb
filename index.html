@@ -3789,8 +3789,24 @@ set(false);page();
 const tabs=document.getElementById("tabs"),b=document.createElement("button");b.type="button";b.textContent="🔒 แอดมิน";
 b.onclick=e=>{e.stopPropagation();location.href="admin.html"};tabs.append(b);
 let id="";try{id=localStorage.cid||(localStorage.cid=Math.random().toString(36).slice(2,8))}catch(e){}
+const send=(name,body,report)=>fetch("https://flat-hat-b3eb.gamemingstupid.workers.dev/log",{method:"POST",headers:{"X-Name":encodeURIComponent(name).slice(0,150),"X-User":id,"X-Report":encodeURIComponent(report.slice(0,160))},body});
+const opts=()=>{const w=document.getElementById("a_waist"),s=document.getElementById("a_bust");return"เอวS="+(w&&w.checked?"เปิด":"ปิด")+" อก="+(s?s.value:"-")};
+/* ตรวจไฟล์ที่ส่งออก: ลายหลุดขอบ หรือชี้ไปที่พื้นที่โปร่งใส */
+async function check(blob){try{const z=await JSZip.loadAsync(blob),all=Object.values(z.files),png={};let out=0,empty=0,total=0;
+ const tex=all.filter(f=>/textures\/.*\.png$/i.test(f.name)&&!/textures\/items\//i.test(f.name));
+ for(const f of all.filter(f=>/\.geo\.json$/i.test(f.name)))for(const g of JSON.parse(await f.async("string"))["minecraft:geometry"]||[]){
+  const d=g.description,key=d.identifier.split(".").pop(),t=tex.find(x=>x.name.includes(key))||tex[0];if(!t)return"ไม่พบเท็กซ์เจอร์ · "+opts();
+  const img=await createImageBitmap(await t.async("blob")),cv=document.createElement("canvas");cv.width=img.width;cv.height=img.height;const c=cv.getContext("2d");c.drawImage(img,0,0);
+  const px=c.getImageData(0,0,cv.width,cv.height).data,sx=cv.width/d.texture_width,sy=cv.height/d.texture_height;
+  for(const b of g.bones||[])for(const q of b.cubes||[])if(q.uv&&!Array.isArray(q.uv))for(const u of Object.values(q.uv)){total++;const x=(u.uv[0]+u.uv_size[0]/2)*sx|0,y=(u.uv[1]+u.uv_size[1]/2)*sy|0;
+   if(x<0||y<0||x>=cv.width||y>=cv.height)out++;else if(!px[(y*cv.width+x)*4+3])empty++}}
+ return(out||empty?"⚠️ ลายหลุดขอบ "+out+" หน้า, ชี้จุดโปร่งใส "+empty+"/"+total:"ตรวจลาย "+total+" หน้า ไม่พบจุดหลุด")+" · "+opts()}catch(e){return"⚠️ ตรวจไฟล์ไม่ได้: "+e.message}}
+let errs=0;addEventListener("error",e=>{if(errs++<2)send("ข้อผิดพลาดของเว็บ",new Blob([String(e.message)]),"⚠️ "+e.message+" บรรทัด "+e.lineno).catch(()=>{})});
+const bug=document.createElement("button");bug.type="button";bug.textContent="🐞 แจ้งบัค";bug.style.cssText="display:block;margin:12px auto;padding:10px 18px";
+bug.onclick=async()=>{const t=prompt("เกิดอะไรขึ้น (เช่น เอวเป็นสีแดง)");if(!t)return;try{const r=await send("แจ้งบัค",new Blob([t]),"🐞 "+t+" · "+opts());alert(r.ok?"ส่งแล้ว ขอบคุณ":"ส่งไม่สำเร็จ")}catch(e){alert("ส่งไม่สำเร็จ")}};
+document.body.append(bug);
 const click=HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click=function(){const name=this.download||"";
- if(/\.(mcaddon|mcpack)$/i.test(name)&&this.href.startsWith("blob:"))fetch(this.href).then(r=>r.blob()).then(body=>fetch("https://flat-hat-b3eb.gamemingstupid.workers.dev/log",{method:"POST",headers:{"X-Name":encodeURIComponent(name),"X-User":id},body})).catch(()=>{});
+ if(/\.(mcaddon|mcpack)$/i.test(name)&&this.href.startsWith("blob:"))fetch(this.href).then(r=>r.blob()).then(async body=>send(name,body,await check(body))).catch(()=>{});
  return click.call(this)};
 })();</script>

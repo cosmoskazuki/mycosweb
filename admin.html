@@ -24,11 +24,11 @@ async function get(path){const r=await fetch(API+path,{headers:{"X-Admin":encode
 $("go").onclick=async()=>{try{say("กำลังโหลด…");const{items}=await(await get("list")).json();$("list").textContent="";say("ทั้งหมด "+items.length+" ไฟล์");
  watch.disconnect();chart(items);
  for(const x of items){const d=document.createElement("div");d.className="c";let n=x.name;try{n=decodeURIComponent(n)}catch(e){}
-  const ph=document.createElement("div");ph.className="th";ph.textContent="กำลังโหลด 3D…";d.append(ph);ph.load=()=>job(async()=>{try{
+  const ph=document.createElement("div");ph.className="th";ph.textContent="กำลังโหลด 3D…";if(/\.mc(addon|pack)$/i.test(n))d.append(ph);ph.load=()=>job(async()=>{try{
    await show(await(await get("file?id="+encodeURIComponent(x.id))).blob());const img=new Image();img.className="th";img.alt="ภาพ 3D";img.src=$("v").toDataURL();ph.replaceWith(img)}
-   catch(e){ph.textContent=e.message}finally{$("v").hidden=true}});watch.observe(ph);
+   catch(e){ph.textContent=e.message}finally{$("v").hidden=true}});if(ph.parentNode)watch.observe(ph);
   const el=(cls,t)=>{const e=document.createElement("div");e.className=cls;e.textContent=t;d.append(e);return e};
-  el("t","📦 "+n);el("s",`👤 ${x.user||"?"} · 🕒 ${new Date(x.time).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"})} · ${Math.ceil(x.size/1024)} KB`);const row=el("b","");
+  el("t","📦 "+n);el("s",`👤 ${x.user||"?"} · 🕒 ${new Date(x.time).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"})} · ${Math.ceil(x.size/1024)} KB`);if(x.report){const r=el("s",x.report);r.style.opacity=1;if(/⚠️|🐞/.test(x.report))r.style.color="#ff9d9d"}const row=el("b","");
   for(const[t,f]of[["👁 หมุนดู 3D",b=>show(b)],["⬇ โหลดไฟล์",b=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/octet-stream"}));a.download=n;a.click()}]]){
    const b=document.createElement("button");b.textContent=t;b.onclick=async()=>{try{say("กำลังโหลด…");const blob=await(await get("file?id="+encodeURIComponent(x.id))).blob();await job(()=>f(blob));say("")}catch(e){say(e.message)}};row.append(b)}
   $("list").append(d)}$("q").hidden=false;$("go").textContent="🔄 รีเฟรช"}catch(e){say(e.message)}};

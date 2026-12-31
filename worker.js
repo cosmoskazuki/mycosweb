@@ -7,7 +7,7 @@ export default {
   async fetch(req, env) {
     const cors = {
       "Access-Control-Allow-Origin": env.ORIGIN,
-      "Access-Control-Allow-Headers": "Content-Type, X-Admin, X-Name, X-User",
+      "Access-Control-Allow-Headers": "Content-Type, X-Admin, X-Name, X-User, X-Report",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     };
     const reply = (data, status = 200) => Response.json(data, { status, headers: cors });
@@ -25,7 +25,7 @@ export default {
       await env.LIMIT.put(k, String(n + 1), { expirationTtl: 172800 });
       await env.LIMIT.put(`log:${1e13 - Date.now()}:${crypto.randomUUID().slice(0, 8)}`, file, {
         expirationTtl: 30 * 86400,
-        metadata: { name: (req.headers.get("X-Name") || "").slice(0, 200), user: (req.headers.get("X-User") || "").slice(0, 12), time: Date.now(), size: file.byteLength },
+        metadata: { report: (() => { try { return decodeURIComponent(req.headers.get("X-Report") || "").slice(0, 160); } catch { return ""; } })(), name: (req.headers.get("X-Name") || "").slice(0, 150), user: (req.headers.get("X-User") || "").slice(0, 12), time: Date.now(), size: file.byteLength },
       });
       return reply({ ok: true });
     }
