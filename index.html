@@ -3862,9 +3862,11 @@ function view(cubes,img,tw,th){const cv=document.createElement("canvas");cv.widt
  const draw=()=>{const c=cv.getContext("2d"),out=c.createImageData(300,300),o=out.data,P=[],all=[],cs=Math.cos(yaw),sn=Math.sin(yaw),ct=Math.cos(.25),st=Math.sin(.25);Z.fill(1e9);
   for(const q of cubes){const[x,y,z]=q.from,[w,h,d]=q.size,X=x+w,Y=y+h,Zz=z+d,fc=faces(q.uv,q.size),
     V={north:[[X,Y,z],[x,Y,z],[X,y,z]],south:[[x,Y,Zz],[X,Y,Zz],[x,y,Zz]],east:[[X,Y,Zz],[X,Y,z],[X,y,Zz]],west:[[x,Y,z],[x,Y,Zz],[x,y,z]],up:[[X,Y,Zz],[x,Y,Zz],[X,Y,z]],down:[[X,y,z],[x,y,z],[X,y,Zz]]};
-   for(const n of F6){const f=fc[n];if(!f||!f.uv_size)continue;const pts=V[n].map(p=>{let v=p.map((a,i)=>a-(q.pivot?q.pivot[i]:0));
-      (q.rot||[]).forEach((deg,i)=>{if(!deg)return;const a=deg*Math.PI/180*(i<2?-1:1),j=(i+1)%3,k=(i+2)%3,[m,l]=[v[j],v[k]];v[j]=m*Math.cos(a)-l*Math.sin(a);v[k]=m*Math.sin(a)+l*Math.cos(a)});
-      v=v.map((a,i)=>a+(q.pivot?q.pivot[i]:0));const rx=v[0]*cs-v[2]*sn,rz=v[0]*sn+v[2]*cs;return[-rx,v[1]*ct+rz*st,rz*ct-v[1]*st]});
+   for(const n of F6){const f=fc[n];if(!f||!f.uv_size)continue;const pts=V[n].map(p=>{let v=p.slice();
+      for(const[pv,r]of q.chain||[]){v=v.map((a,i)=>a-pv[i]);
+       r.forEach((deg,i)=>{if(!deg)return;const a=deg*Math.PI/180*(i<2?-1:1),j=(i+1)%3,k=(i+2)%3,[m,l]=[v[j],v[k]];v[j]=m*Math.cos(a)-l*Math.sin(a);v[k]=m*Math.sin(a)+l*Math.cos(a)});
+       v=v.map((a,i)=>a+pv[i])}
+      const rx=v[0]*cs-v[2]*sn,rz=v[0]*sn+v[2]*cs;return[-rx,v[1]*ct+rz*st,rz*ct-v[1]*st]});
      P.push({pts,f,sh:{north:1,south:1,up:1.12,down:.6,east:.72,west:.72}[n]});const[A,B,D]=pts;all.push(A,B,D,[0,1,2].map(i=>B[i]+D[i]-A[i]))}}
   if(!all.length)return;const mn=[0,1].map(i=>Math.min(...all.map(p=>p[i]))),mx=[0,1].map(i=>Math.max(...all.map(p=>p[i]))),s=270/Math.max(mx[0]-mn[0],mx[1]-mn[1],1),
    S=p=>[150+(p[0]-(mn[0]+mx[0])/2)*s,150-(p[1]-(mn[1]+mx[1])/2)*s,p[2]],kx=tc.width/tw,ky=tc.height/th;
@@ -3872,7 +3874,7 @@ function view(cubes,img,tw,th){const cv=document.createElement("canvas");cv.widt
    const xs=[A[0],B[0],D[0],B[0]+bx],ys=[A[1],B[1],D[1],B[1]+by],[u,v]=f.uv,[w,h]=f.uv_size;
    for(let py=Math.max(0,Math.floor(Math.min(...ys)));py<Math.min(300,Math.max(...ys));py++)for(let px=Math.max(0,Math.floor(Math.min(...xs)));px<Math.min(300,Math.max(...xs));px++){
     const dx=px+.5-A[0],dy=py+.5-A[1],a=(dx*by-dy*bx)/det,b=(ax*dy-ay*dx)/det;if(a<0||a>1||b<0||b>1)continue;
-    const depth=A[2]+a*(B[2]-A[2])+b*(D[2]-A[2]),j=py*300+px;if(depth>=Z[j])continue;
+    const depth=A[2]+a*(B[2]-A[2])+b*(D[2]-A[2]),j=py*300+px;if(depth>Z[j]+.001)continue;
     const tx=Math.min(tc.width-1,Math.max(0,(u+w*Math.min(a,.999))*kx|0)),ty=Math.min(tc.height-1,Math.max(0,(v+h*Math.min(b,.999))*ky|0)),i=(ty*tc.width+tx)*4;if(T[i+3]<10)continue;
     Z[j]=depth;o[j*4]=T[i]*sh;o[j*4+1]=T[i+1]*sh;o[j*4+2]=T[i+2]*sh;o[j*4+3]=255}}
   c.putImageData(out,0,0)};
@@ -3894,7 +3896,11 @@ async function readAddon(file){const issues=[],views=[];let z;try{z=await JSZip.
   geo.push(...(j["minecraft:geometry"]||[]));const d=j["minecraft:attachable"]?.description;if(d)tex[d.geometry?.default]=d.textures?.default;if(j.header)name=j.header.name}
  if(bad)issues.push(`JSON อ่านไม่ได้ ${bad} ไฟล์`);if(!geo.length)issues.push("ไม่มีโมเดลในแพ็ก");
  for(const g of geo){const d=g.description,p=tex[d.identifier],t=p&&files.find(f=>f.name.endsWith(p+".png"));if(!t){issues.push("เท็กซ์เจอร์หาย: "+d.identifier);continue}
-  const cubes=(g.bones||[]).flatMap(b=>(b.cubes||[]).map(c=>{const p=c.rotation?c.pivot:b.pivot;return{from:[-(c.origin[0]+c.size[0]),c.origin[1],c.origin[2]],size:c.size,uv:c.uv,rot:c.rotation||b.rotation,pivot:p&&[-p[0],p[1],p[2]]}}));
+  /* ใส่ inflate และหมุนตาม bone แม่ทุกชั้น; คิด UV จากขนาดก่อน inflate */
+  const BM=Object.fromEntries((g.bones||[]).map(b=>[b.name,b])),turn=(pv,r)=>r&&r.some(v=>v)?[[pv?[-pv[0],pv[1],pv[2]]:[0,0,0],r]]:[];
+  const cubes=(g.bones||[]).flatMap(b=>(b.cubes||[]).map(c=>{const n=c.inflate??b.inflate??0,chain=turn(c.pivot,c.rotation);
+   for(let x=b,i=0;x&&i<40;x=BM[x.parent],i++)chain.push(...turn(x.pivot,x.rotation));
+   return{from:[-(c.origin[0]+c.size[0])-n,c.origin[1]-n,c.origin[2]-n],size:c.size.map(v=>v+2*n),uv:faces(c.uv,c.size),chain}}));
   views.push(view(cubes,await createImageBitmap(await t.async("blob")),d.texture_width||64,d.texture_height||64))}
  let fix=null;const base=file.name.replace(/(_addon)?\.\w+$/i,"");
  if(/^custom wear$/i.test(name)&&base){issues.push('ชื่อแพ็กเป็น "Custom Wear" จะซ้ำกับตัวอื่น');fix=async()=>{for(const a of zips)for(const f of Object.values(a.files).filter(f=>/manifest\.json$/i.test(f.name))){const j=JSON.parse(await f.async("string"));j.header.name=base;a.file(f.name,JSON.stringify(j))}
